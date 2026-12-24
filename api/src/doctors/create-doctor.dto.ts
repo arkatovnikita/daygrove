@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Trim } from '../common/trim.decorator.js';
 import { IsEmail, IsOptional, IsString, Length } from 'class-validator';
 
 export class CreateDoctorDto {
@@ -7,6 +8,7 @@ export class CreateDoctorDto {
   email: string;
 
   @ApiProperty({ example: 'Dr. James Wilson' })
+  @Trim()
   @IsString()
   @Length(1, 100)
   name: string;
@@ -17,11 +19,13 @@ export class CreateDoctorDto {
   password: string;
 
   @ApiProperty({ example: 'Orthodontist' })
+  @Trim()
   @IsString()
   @Length(1, 100)
   specialty: string;
 
   @ApiPropertyOptional({ example: 'Ten years of experience with braces.' })
+  @Trim()
   @IsOptional()
   @IsString()
   @Length(1, 500)

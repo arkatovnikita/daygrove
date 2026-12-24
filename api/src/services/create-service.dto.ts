@@ -1,8 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Trim } from '../common/trim.decorator.js';
 import { IsInt, IsString, Length, Max, Min } from 'class-validator';
 
 export class CreateServiceDto {
   @ApiProperty({ example: 'Teeth whitening' })
+  @Trim()
   @IsString()
   @Length(1, 100)
   name: string;

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DoctorsService } from './doctors.service.js';
+import { findScheduleProblem } from './schedule-problems.js';
 import { SetWorkingHoursDto } from './set-working-hours.dto.js';
 import { WorkingIntervalDto } from './working-interval.dto.js';
 
@@ -31,7 +32,7 @@ export class WorkingHoursService {
     doctorId: number,
     setWorkingHoursDto: SetWorkingHoursDto,
   ): Promise<WorkingIntervalDto[]> {
-    const problem = this.findScheduleProblem(setWorkingHoursDto.intervals);
+    const problem = findScheduleProblem(setWorkingHoursDto.intervals);
     if (problem !== null) {
       throw new BadRequestException(problem);
     }
@@ -52,34 +53,5 @@ export class WorkingHoursService {
     });
 
     return this.findForDoctor(doctorId);
-  }
-
-  private findScheduleProblem(intervals: WorkingIntervalDto[]): string | null {
-    for (const interval of intervals) {
-      if (interval.startTime >= interval.endTime) {
-        return `On day ${interval.weekday}, ${interval.startTime} must be earlier than ${interval.endTime}`;
-      }
-    }
-
-    const sortedIntervals = [...intervals].sort((first, second) => {
-      if (first.weekday !== second.weekday) {
-        return first.weekday - second.weekday;
-      }
-      return first.startTime.localeCompare(second.startTime);
-    });
-
-    for (let index = 1; index < sortedIntervals.length; index++) {
-      const previous = sortedIntervals[index - 1];
-      const current = sortedIntervals[index];
-
-      if (
-        previous.weekday === current.weekday &&
-        previous.endTime > current.startTime
-      ) {
-        return `On day ${current.weekday}, ${previous.startTime}-${previous.endTime} overlaps ${current.startTime}-${current.endTime}`;
-      }
-    }
-
-    return null;
   }
 }

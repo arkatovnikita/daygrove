@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Trim } from '../common/trim.decorator.js';
 import { IsEmail, IsString, Length } from 'class-validator';
 
 export class RegisterDto {
@@ -7,6 +8,7 @@ export class RegisterDto {
   email: string;
 
   @ApiProperty({ example: 'Anna Smith' })
+  @Trim()
   @IsString()
   @Length(1, 100)
   name: string;

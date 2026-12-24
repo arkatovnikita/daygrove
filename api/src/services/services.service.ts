@@ -17,7 +17,7 @@ export class ServicesService {
   async create(createServiceDto: CreateServiceDto): Promise<ServiceDto> {
     try {
       return await this.prisma.db.orm.public.Service.create({
-        name: createServiceDto.name.trim(),
+        name: createServiceDto.name,
         durationMinutes: createServiceDto.durationMinutes,
         pricePence: createServiceDto.pricePence,
       });
