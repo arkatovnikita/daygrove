@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
   "roots": {
+    "doctor_services": {
+      "model": "DoctorService",
+      "namespace": "public"
+    },
     "doctors": {
       "model": "Doctor",
       "namespace": "public"
@@ -72,6 +76,21 @@
               }
             },
             "relations": {
+              "services": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "doctorId"
+                  ]
+                },
+                "to": {
+                  "model": "DoctorService",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -108,6 +127,70 @@
               "table": "doctors"
             }
           },
+          "DoctorService": {
+            "fields": {
+              "doctorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "serviceId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "doctor": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "doctorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Doctor",
+                  "namespace": "public"
+                }
+              },
+              "service": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "serviceId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Service",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "doctorId": {
+                  "column": "doctor_id"
+                },
+                "serviceId": {
+                  "column": "service_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "doctor_services"
+            }
+          },
           "Service": {
             "fields": {
               "durationMinutes": {
@@ -139,7 +222,23 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "doctors": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "serviceId"
+                  ]
+                },
+                "to": {
+                  "model": "DoctorService",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "durationMinutes": {
@@ -265,6 +364,87 @@
       "public": {
         "entries": {
           "table": {
+            "doctor_services": {
+              "columns": {
+                "doctor_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "service_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "doctor_services_doctor_id_idx_273f20d1"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "doctor_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "doctor_services"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "doctors"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "doctor_services_service_id_idx_cd05e196"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "service_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "doctor_services"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "services"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "doctor_id"
+                  ],
+                  "name": "doctor_services_doctor_id_idx_273f20d1",
+                  "prefix": "doctor_services_doctor_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "service_id"
+                  ],
+                  "name": "doctor_services_service_id_idx_cd05e196",
+                  "prefix": "doctor_services_service_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "doctor_id",
+                  "service_id"
+                ]
+              },
+              "uniques": []
+            },
             "doctors": {
               "columns": {
                 "bio": {
@@ -471,7 +651,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "be8e53d3835fe3c63ec948b2302f0e7aa5f6d803a2351dca958e1868ecdd6d78"
+    "storageHash": "8372232a9badd4cdeed4f62a7ec5fe61ef85f9853db19aeae45b406f170330c3"
   },
   "execution": {
     "executionHash": "8683e790d53098c6f2b51c84bf33aae1dd5381ee34ec57ad3951ed455fa01e46",

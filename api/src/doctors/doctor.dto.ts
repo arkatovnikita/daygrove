@@ -16,4 +16,7 @@ export class DoctorDto {
     nullable: true,
   })
   bio: string | null;
+
+  @ApiProperty({ example: [1, 3], type: [Number] })
+  serviceIds: number[];
 }
