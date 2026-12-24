@@ -1,0 +1,200 @@
+[
+  {
+    "id": "table.days_off",
+    "label": "Create table \"days_off\"",
+    "summary": "Creates table \"days_off\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "days_off"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"days_off\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"days_off\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"days_off\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"days_off\"",
+        "sql": "CREATE TABLE \"public\".\"days_off\" (\n  \"date\" date NOT NULL,\n  \"doctor_id\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"days_off\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"days_off\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"days_off\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.days_off.days_off_doctor_id_date_key",
+    "label": "Add unique constraint on \"days_off\" (doctor_id, date)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "days_off_doctor_id_date_key",
+        "table": "days_off"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"days_off_doctor_id_date_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "days_off_doctor_id_date_key",
+          "public",
+          "\"public\".\"days_off\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"days_off_doctor_id_date_key\" on \"days_off\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"days_off_doctor_id_date_key\"",
+        "sql": "ALTER TABLE \"public\".\"days_off\" ADD CONSTRAINT \"days_off_doctor_id_date_key\" UNIQUE (\"doctor_id\", \"date\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"days_off_doctor_id_date_key\" exists on (doctor_id, date)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "days_off_doctor_id_date_key",
+          "public",
+          "\"public\".\"days_off\"",
+          "u",
+          "[\"doctor_id\",\"date\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.days_off.days_off_doctor_id_idx_273f20d1",
+    "label": "Create index \"days_off_doctor_id_idx_273f20d1\" on \"days_off\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "days_off_doctor_id_idx_273f20d1",
+        "table": "days_off"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"days_off_doctor_id_idx_273f20d1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"days_off_doctor_id_idx_273f20d1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"days_off_doctor_id_idx_273f20d1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"days_off_doctor_id_idx_273f20d1\"",
+        "sql": "CREATE INDEX \"days_off_doctor_id_idx_273f20d1\" ON \"public\".\"days_off\" (\"doctor_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"days_off_doctor_id_idx_273f20d1\" exists on \"days_off\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"days_off_doctor_id_idx_273f20d1\"",
+          "i",
+          "I",
+          "\"public\".\"days_off\"",
+          "btree",
+          "[\"doctor_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.days_off.days_off_doctor_id_fkey",
+    "label": "Add foreign key \"days_off_doctor_id_fkey\" on \"days_off\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "days_off_doctor_id_fkey",
+        "table": "days_off"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"days_off_doctor_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "days_off_doctor_id_fkey",
+          "public",
+          "\"public\".\"days_off\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"days_off_doctor_id_fkey\" on \"days_off\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"days_off_doctor_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"days_off\"\nADD CONSTRAINT \"days_off_doctor_id_fkey\"\nFOREIGN KEY (\"doctor_id\")\nREFERENCES \"public\".\"doctors\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"days_off_doctor_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "days_off_doctor_id_fkey",
+          "public",
+          "\"public\".\"days_off\"",
+          "f",
+          "[\"doctor_id\"]",
+          "\"public\".\"doctors\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

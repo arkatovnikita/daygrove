@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'084538f4a58b9cc10645b6a5893989833a99f01cedee919b1b4efc4992de18ac'>;
+  StorageHashBase<'42cf57ae5233ac25d0b9a69bbbd99a83a8a5105006f568ef3b56345ea10cc65c'>;
 export type ExecutionHash =
   ExecutionHashBase<'8683e790d53098c6f2b51c84bf33aae1dd5381ee34ec57ad3951ed455fa01e46'>;
 export type ProfileHash =
@@ -344,15 +344,23 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_DayOff = {
+    date: FieldOutputTypes['public']['DayOff']['date'];
+    doctorId: FieldOutputTypes['public']['DayOff']['doctorId'];
+    id: FieldOutputTypes['public']['DayOff']['id'];
+    doctor: public_Doctor;
+    readonly [RelationKeys]?: 'doctor';
+  };
   export type public_Doctor = {
     bio: FieldOutputTypes['public']['Doctor']['bio'];
     id: FieldOutputTypes['public']['Doctor']['id'];
     specialty: FieldOutputTypes['public']['Doctor']['specialty'];
     userId: FieldOutputTypes['public']['Doctor']['userId'];
+    daysOff: public_DayOff[];
     services: public_DoctorService[];
     user: public_User;
     workingHours: public_WorkingHours[];
-    readonly [RelationKeys]?: 'services' | 'user' | 'workingHours';
+    readonly [RelationKeys]?: 'daysOff' | 'services' | 'user' | 'workingHours';
   };
   export type public_DoctorService = {
     doctorId: FieldOutputTypes['public']['DoctorService']['doctorId'];
@@ -392,6 +400,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    DayOff: Models.public_DayOff;
     Doctor: Models.public_Doctor;
     DoctorService: Models.public_DoctorService;
     Service: Models.public_Service;
@@ -418,6 +427,56 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly days_off: {
+              columns: {
+                readonly date: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly doctor_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['doctor_id', 'date'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'days_off_doctor_id_idx_273f20d1';
+                  readonly prefix: 'days_off_doctor_id_idx';
+                  readonly columns: readonly ['doctor_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'days_off';
+                    readonly columns: readonly ['doctor_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'doctors';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly doctor_services: {
               columns: {
                 readonly doctor_id: {
@@ -698,6 +757,7 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly days_off: { readonly namespace: 'public' & NamespaceId; readonly model: 'DayOff' };
     readonly doctor_services: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'DoctorService';
@@ -714,6 +774,45 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly DayOff: {
+            readonly fields: {
+              readonly date: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly doctorId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly doctor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Doctor';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['doctorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'days_off';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly date: { readonly column: 'date' };
+                readonly doctorId: { readonly column: 'doctor_id' };
+                readonly id: { readonly column: 'id' };
+              };
+            };
+          };
           readonly Doctor: {
             readonly fields: {
               readonly bio: {
@@ -734,6 +833,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly daysOff: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DayOff';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['doctorId'];
+                };
+              };
               readonly services: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;

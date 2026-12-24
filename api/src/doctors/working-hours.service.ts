@@ -1,18 +1,18 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { DoctorsService } from './doctors.service.js';
 import { SetWorkingHoursDto } from './set-working-hours.dto.js';
 import { WorkingIntervalDto } from './working-interval.dto.js';
 
 @Injectable()
 export class WorkingHoursService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly doctorsService: DoctorsService,
+  ) {}
 
   async findForDoctor(doctorId: number): Promise<WorkingIntervalDto[]> {
-    await this.ensureDoctorExists(doctorId);
+    await this.doctorsService.ensureExists(doctorId);
 
     const rows = await this.prisma.db.orm.public.WorkingHours.where({
       doctorId,
@@ -36,7 +36,7 @@ export class WorkingHoursService {
       throw new BadRequestException(problem);
     }
 
-    await this.ensureDoctorExists(doctorId);
+    await this.doctorsService.ensureExists(doctorId);
 
     await this.prisma.db.transaction(async (tx) => {
       await tx.orm.public.WorkingHours.where({ doctorId }).deleteAll();
@@ -81,14 +81,5 @@ export class WorkingHoursService {
     }
 
     return null;
-  }
-
-  private async ensureDoctorExists(doctorId: number): Promise<void> {
-    const doctor = await this.prisma.db.orm.public.Doctor.first({
-      id: doctorId,
-    });
-    if (doctor === null) {
-      throw new NotFoundException('Doctor not found');
-    }
   }
 }

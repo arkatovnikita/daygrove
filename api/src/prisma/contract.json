@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
   "roots": {
+    "days_off": {
+      "model": "DayOff",
+      "namespace": "public"
+    },
     "doctor_services": {
       "model": "DoctorService",
       "namespace": "public"
@@ -48,6 +52,64 @@
           }
         },
         "models": {
+          "DayOff": {
+            "fields": {
+              "date": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "doctorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "doctor": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "doctorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Doctor",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "date": {
+                  "column": "date"
+                },
+                "doctorId": {
+                  "column": "doctor_id"
+                },
+                "id": {
+                  "column": "id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "days_off"
+            }
+          },
           "Doctor": {
             "fields": {
               "bio": {
@@ -80,6 +142,21 @@
               }
             },
             "relations": {
+              "daysOff": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "doctorId"
+                  ]
+                },
+                "to": {
+                  "model": "DayOff",
+                  "namespace": "public"
+                }
+              },
               "services": {
                 "cardinality": "1:N",
                 "on": {
@@ -467,6 +544,74 @@
       "public": {
         "entries": {
           "table": {
+            "days_off": {
+              "columns": {
+                "date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "doctor_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "days_off_doctor_id_idx_273f20d1"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "doctor_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "days_off"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "doctors"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "doctor_id"
+                  ],
+                  "name": "days_off_doctor_id_idx_273f20d1",
+                  "prefix": "days_off_doctor_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "doctor_id",
+                    "date"
+                  ]
+                }
+              ]
+            },
             "doctor_services": {
               "columns": {
                 "doctor_id": {
@@ -851,7 +996,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "084538f4a58b9cc10645b6a5893989833a99f01cedee919b1b4efc4992de18ac"
+    "storageHash": "42cf57ae5233ac25d0b9a69bbbd99a83a8a5105006f568ef3b56345ea10cc65c"
   },
   "execution": {
     "executionHash": "8683e790d53098c6f2b51c84bf33aae1dd5381ee34ec57ad3951ed455fa01e46",

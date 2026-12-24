@@ -105,6 +105,15 @@ export class DoctorsService {
     return this.toDoctorDto(doctor);
   }
 
+  async ensureExists(doctorId: number): Promise<void> {
+    const doctor = await this.prisma.db.orm.public.Doctor.first({
+      id: doctorId,
+    });
+    if (doctor === null) {
+      throw new NotFoundException('Doctor not found');
+    }
+  }
+
   private doctorsWithDetails() {
     return this.prisma.db.orm.public.Doctor.include('user', (user) =>
       user.select('name'),
