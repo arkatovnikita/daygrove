@@ -4,12 +4,28 @@
   "target": "postgres",
   "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
   "roots": {
+    "days_off": {
+      "model": "DayOff",
+      "namespace": "public"
+    },
+    "doctor_services": {
+      "model": "DoctorService",
+      "namespace": "public"
+    },
+    "doctors": {
+      "model": "Doctor",
+      "namespace": "public"
+    },
     "services": {
       "model": "Service",
       "namespace": "public"
     },
     "users": {
       "model": "User",
+      "namespace": "public"
+    },
+    "working_hours": {
+      "model": "WorkingHours",
       "namespace": "public"
     }
   },
@@ -36,6 +52,241 @@
           }
         },
         "models": {
+          "DayOff": {
+            "fields": {
+              "date": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "doctorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "doctor": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "doctorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Doctor",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "date": {
+                  "column": "date"
+                },
+                "doctorId": {
+                  "column": "doctor_id"
+                },
+                "id": {
+                  "column": "id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "days_off"
+            }
+          },
+          "Doctor": {
+            "fields": {
+              "bio": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "specialty": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "daysOff": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "doctorId"
+                  ]
+                },
+                "to": {
+                  "model": "DayOff",
+                  "namespace": "public"
+                }
+              },
+              "services": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "doctorId"
+                  ]
+                },
+                "to": {
+                  "model": "DoctorService",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "workingHours": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "doctorId"
+                  ]
+                },
+                "to": {
+                  "model": "WorkingHours",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "bio": {
+                  "column": "bio"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "specialty": {
+                  "column": "specialty"
+                },
+                "userId": {
+                  "column": "user_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "doctors"
+            }
+          },
+          "DoctorService": {
+            "fields": {
+              "doctorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "serviceId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "doctor": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "doctorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Doctor",
+                  "namespace": "public"
+                }
+              },
+              "service": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "serviceId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Service",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "doctorId": {
+                  "column": "doctor_id"
+                },
+                "serviceId": {
+                  "column": "service_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "doctor_services"
+            }
+          },
           "Service": {
             "fields": {
               "durationMinutes": {
@@ -58,9 +309,32 @@
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
+              },
+              "pricePence": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
               }
             },
-            "relations": {},
+            "relations": {
+              "doctors": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "serviceId"
+                  ]
+                },
+                "to": {
+                  "model": "DoctorService",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "durationMinutes": {
@@ -71,6 +345,9 @@
                 },
                 "name": {
                   "column": "name"
+                },
+                "pricePence": {
+                  "column": "price_pence"
                 }
               },
               "namespaceId": "public",
@@ -131,7 +408,24 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "doctor": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "Doctor",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "createdAt": {
@@ -156,6 +450,90 @@
               "namespaceId": "public",
               "table": "users"
             }
+          },
+          "WorkingHours": {
+            "fields": {
+              "doctorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "endTime": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/time-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 0
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "startTime": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/time-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 0
+                  }
+                }
+              },
+              "weekday": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "doctor": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "doctorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Doctor",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "doctorId": {
+                  "column": "doctor_id"
+                },
+                "endTime": {
+                  "column": "end_time"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "startTime": {
+                  "column": "start_time"
+                },
+                "weekday": {
+                  "column": "weekday"
+                }
+              },
+              "namespaceId": "public",
+              "table": "working_hours"
+            }
           }
         }
       }
@@ -166,7 +544,228 @@
       "public": {
         "entries": {
           "table": {
+            "days_off": {
+              "columns": {
+                "date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "doctor_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "days_off_doctor_id_idx_273f20d1"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "doctor_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "days_off"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "doctors"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "doctor_id"
+                  ],
+                  "name": "days_off_doctor_id_idx_273f20d1",
+                  "prefix": "days_off_doctor_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "doctor_id",
+                    "date"
+                  ]
+                }
+              ]
+            },
+            "doctor_services": {
+              "columns": {
+                "doctor_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "service_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "doctor_services_doctor_id_idx_273f20d1"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "doctor_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "doctor_services"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "doctors"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "doctor_services_service_id_idx_cd05e196"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "service_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "doctor_services"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "services"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "doctor_id"
+                  ],
+                  "name": "doctor_services_doctor_id_idx_273f20d1",
+                  "prefix": "doctor_services_doctor_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "service_id"
+                  ],
+                  "name": "doctor_services_service_id_idx_cd05e196",
+                  "prefix": "doctor_services_service_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "doctor_id",
+                  "service_id"
+                ]
+              },
+              "uniques": []
+            },
+            "doctors": {
+              "columns": {
+                "bio": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "specialty": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "user_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "unique": [
+                      "user_id"
+                    ]
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "doctors"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "user_id"
+                  ]
+                }
+              ]
+            },
             "services": {
+              "checks": [
+                {
+                  "expression": "price_pence >= 0",
+                  "name": "services_price_not_negative_c49a67fe",
+                  "prefix": "services_price_not_negative"
+                }
+              ],
               "columns": {
                 "duration_minutes": {
                   "codecId": "pg/int4@1",
@@ -185,6 +784,11 @@
                 "name": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "price_pence": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
                   "nullable": false
                 }
               },
@@ -278,6 +882,103 @@
                   ]
                 }
               ]
+            },
+            "working_hours": {
+              "checks": [
+                {
+                  "expression": "start_time < end_time",
+                  "name": "working_hours_start_before_end_2aa27908",
+                  "prefix": "working_hours_start_before_end"
+                },
+                {
+                  "expression": "weekday BETWEEN 1 AND 7",
+                  "name": "working_hours_weekday_valid_9031dc54",
+                  "prefix": "working_hours_weekday_valid"
+                }
+              ],
+              "columns": {
+                "doctor_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "end_time": {
+                  "codecId": "pg/time-string@1",
+                  "dataType": "pg/time",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 0
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "start_time": {
+                  "codecId": "pg/time-string@1",
+                  "dataType": "pg/time",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 0
+                  }
+                },
+                "weekday": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "working_hours_doctor_id_idx_273f20d1"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "doctor_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "working_hours"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "doctors"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "doctor_id"
+                  ],
+                  "name": "working_hours_doctor_id_idx_273f20d1",
+                  "prefix": "working_hours_doctor_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "doctor_id",
+                    "weekday",
+                    "start_time"
+                  ]
+                }
+              ]
             }
           },
           "valueSet": {
@@ -295,7 +996,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "332ffff01cb3aee88d2a62e147155d289e0ea288714699316bf382c83f0870a4"
+    "storageHash": "42cf57ae5233ac25d0b9a69bbbd99a83a8a5105006f568ef3b56345ea10cc65c"
   },
   "execution": {
     "executionHash": "8683e790d53098c6f2b51c84bf33aae1dd5381ee34ec57ad3951ed455fa01e46",

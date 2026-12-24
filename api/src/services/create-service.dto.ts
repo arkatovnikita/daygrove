@@ -12,4 +12,14 @@ export class CreateServiceDto {
   @Min(5)
   @Max(480)
   durationMinutes: number;
+
+  @ApiProperty({
+    example: 15000,
+    minimum: 0,
+    description: 'Price in pence: 15000 is £150.00',
+  })
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  pricePence: number;
 }

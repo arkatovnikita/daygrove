@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'332ffff01cb3aee88d2a62e147155d289e0ea288714699316bf382c83f0870a4'>;
+  StorageHashBase<'42cf57ae5233ac25d0b9a69bbbd99a83a8a5105006f568ef3b56345ea10cc65c'>;
 export type ExecutionHash =
   ExecutionHashBase<'8683e790d53098c6f2b51c84bf33aae1dd5381ee34ec57ad3951ed455fa01e46'>;
 export type ProfileHash =
@@ -344,11 +344,38 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_DayOff = {
+    date: FieldOutputTypes['public']['DayOff']['date'];
+    doctorId: FieldOutputTypes['public']['DayOff']['doctorId'];
+    id: FieldOutputTypes['public']['DayOff']['id'];
+    doctor: public_Doctor;
+    readonly [RelationKeys]?: 'doctor';
+  };
+  export type public_Doctor = {
+    bio: FieldOutputTypes['public']['Doctor']['bio'];
+    id: FieldOutputTypes['public']['Doctor']['id'];
+    specialty: FieldOutputTypes['public']['Doctor']['specialty'];
+    userId: FieldOutputTypes['public']['Doctor']['userId'];
+    daysOff: public_DayOff[];
+    services: public_DoctorService[];
+    user: public_User;
+    workingHours: public_WorkingHours[];
+    readonly [RelationKeys]?: 'daysOff' | 'services' | 'user' | 'workingHours';
+  };
+  export type public_DoctorService = {
+    doctorId: FieldOutputTypes['public']['DoctorService']['doctorId'];
+    serviceId: FieldOutputTypes['public']['DoctorService']['serviceId'];
+    doctor: public_Doctor;
+    service: public_Service;
+    readonly [RelationKeys]?: 'doctor' | 'service';
+  };
   export type public_Service = {
     durationMinutes: FieldOutputTypes['public']['Service']['durationMinutes'];
     id: FieldOutputTypes['public']['Service']['id'];
     name: FieldOutputTypes['public']['Service']['name'];
-    readonly [RelationKeys]?: never;
+    pricePence: FieldOutputTypes['public']['Service']['pricePence'];
+    doctors: public_DoctorService[];
+    readonly [RelationKeys]?: 'doctors';
   };
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
@@ -357,14 +384,28 @@ export namespace Models {
     name: FieldOutputTypes['public']['User']['name'];
     passwordHash: FieldOutputTypes['public']['User']['passwordHash'];
     role: FieldOutputTypes['public']['User']['role'];
-    readonly [RelationKeys]?: never;
+    doctor: public_Doctor | null;
+    readonly [RelationKeys]?: 'doctor';
+  };
+  export type public_WorkingHours = {
+    doctorId: FieldOutputTypes['public']['WorkingHours']['doctorId'];
+    endTime: FieldOutputTypes['public']['WorkingHours']['endTime'];
+    id: FieldOutputTypes['public']['WorkingHours']['id'];
+    startTime: FieldOutputTypes['public']['WorkingHours']['startTime'];
+    weekday: FieldOutputTypes['public']['WorkingHours']['weekday'];
+    doctor: public_Doctor;
+    readonly [RelationKeys]?: 'doctor';
   };
 }
 
 export declare const models: {
   public: {
+    DayOff: Models.public_DayOff;
+    Doctor: Models.public_Doctor;
+    DoctorService: Models.public_DoctorService;
     Service: Models.public_Service;
     User: Models.public_User;
+    WorkingHours: Models.public_WorkingHours;
   };
 };
 
@@ -386,6 +427,163 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly days_off: {
+              columns: {
+                readonly date: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly doctor_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['doctor_id', 'date'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'days_off_doctor_id_idx_273f20d1';
+                  readonly prefix: 'days_off_doctor_id_idx';
+                  readonly columns: readonly ['doctor_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'days_off';
+                    readonly columns: readonly ['doctor_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'doctors';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly doctor_services: {
+              columns: {
+                readonly doctor_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly service_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['doctor_id', 'service_id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'doctor_services_doctor_id_idx_273f20d1';
+                  readonly prefix: 'doctor_services_doctor_id_idx';
+                  readonly columns: readonly ['doctor_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'doctor_services_service_id_idx_cd05e196';
+                  readonly prefix: 'doctor_services_service_id_idx';
+                  readonly columns: readonly ['service_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'doctor_services';
+                    readonly columns: readonly ['doctor_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'doctors';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'doctor_services';
+                    readonly columns: readonly ['service_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'services';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly doctors: {
+              columns: {
+                readonly bio: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly specialty: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['user_id'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'doctors';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly services: {
               columns: {
                 readonly duration_minutes: {
@@ -407,6 +605,12 @@ type ContractBase = Omit<
                 readonly name: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly price_pence: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
@@ -470,6 +674,72 @@ type ContractBase = Omit<
               indexes: readonly [];
               foreignKeys: readonly [];
             };
+            readonly working_hours: {
+              columns: {
+                readonly doctor_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly end_time: {
+                  readonly dataType: 'pg/time';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 0 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly start_time: {
+                  readonly dataType: 'pg/time';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 0 };
+                  readonly many: false;
+                };
+                readonly weekday: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['doctor_id', 'weekday', 'start_time'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'working_hours_doctor_id_idx_273f20d1';
+                  readonly prefix: 'working_hours_doctor_id_idx';
+                  readonly columns: readonly ['doctor_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'working_hours';
+                    readonly columns: readonly ['doctor_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'doctors';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly Role: {
@@ -487,13 +757,182 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly days_off: { readonly namespace: 'public' & NamespaceId; readonly model: 'DayOff' };
+    readonly doctor_services: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'DoctorService';
+    };
+    readonly doctors: { readonly namespace: 'public' & NamespaceId; readonly model: 'Doctor' };
     readonly services: { readonly namespace: 'public' & NamespaceId; readonly model: 'Service' };
     readonly users: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+    readonly working_hours: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'WorkingHours';
+    };
   };
   readonly domain: {
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly DayOff: {
+            readonly fields: {
+              readonly date: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly doctorId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly doctor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Doctor';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['doctorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'days_off';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly date: { readonly column: 'date' };
+                readonly doctorId: { readonly column: 'doctor_id' };
+                readonly id: { readonly column: 'id' };
+              };
+            };
+          };
+          readonly Doctor: {
+            readonly fields: {
+              readonly bio: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly specialty: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly daysOff: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DayOff';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['doctorId'];
+                };
+              };
+              readonly services: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DoctorService';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['doctorId'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly workingHours: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkingHours';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['doctorId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'doctors';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly bio: { readonly column: 'bio' };
+                readonly id: { readonly column: 'id' };
+                readonly specialty: { readonly column: 'specialty' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
+          readonly DoctorService: {
+            readonly fields: {
+              readonly doctorId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly serviceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly doctor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Doctor';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['doctorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly service: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Service';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['serviceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'doctor_services';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly doctorId: { readonly column: 'doctor_id' };
+                readonly serviceId: { readonly column: 'service_id' };
+              };
+            };
+          };
           readonly Service: {
             readonly fields: {
               readonly durationMinutes: {
@@ -508,8 +947,24 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly pricePence: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
             };
-            readonly relations: Record<string, never>;
+            readonly relations: {
+              readonly doctors: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DoctorService';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['serviceId'];
+                };
+              };
+            };
             readonly storage: {
               readonly table: 'services';
               readonly namespaceId: 'public';
@@ -517,6 +972,7 @@ type ContractBase = Omit<
                 readonly durationMinutes: { readonly column: 'duration_minutes' };
                 readonly id: { readonly column: 'id' };
                 readonly name: { readonly column: 'name' };
+                readonly pricePence: { readonly column: 'price_pence' };
               };
             };
           };
@@ -551,7 +1007,20 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
-            readonly relations: Record<string, never>;
+            readonly relations: {
+              readonly doctor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Doctor';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+            };
             readonly storage: {
               readonly table: 'users';
               readonly namespaceId: 'public';
@@ -562,6 +1031,63 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly passwordHash: { readonly column: 'password_hash' };
                 readonly role: { readonly column: 'role' };
+              };
+            };
+          };
+          readonly WorkingHours: {
+            readonly fields: {
+              readonly doctorId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly endTime: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly typeParams: { readonly precision: 0 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly startTime: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly typeParams: { readonly precision: 0 };
+                };
+              };
+              readonly weekday: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly doctor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Doctor';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['doctorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'working_hours';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly doctorId: { readonly column: 'doctor_id' };
+                readonly endTime: { readonly column: 'end_time' };
+                readonly id: { readonly column: 'id' };
+                readonly startTime: { readonly column: 'start_time' };
+                readonly weekday: { readonly column: 'weekday' };
               };
             };
           };

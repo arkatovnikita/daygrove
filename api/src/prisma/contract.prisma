@@ -9,7 +9,10 @@ model Service {
   id              Int    @id @default(autoincrement())
   name            String @unique
   durationMinutes Int    @map("duration_minutes")
+  pricePence      Int    @map("price_pence")
+  doctors         DoctorService[]
 
+  @@check(expression: sql`price_pence >= 0`, name: "services_price_not_negative")
   @@map("services")
 }
 
@@ -27,6 +30,55 @@ model User {
   name         String
   role         Role                  @default(client)
   createdAt    temporal.CreatedAt    @default(now()) @map("created_at")
+  doctor       Doctor?
 
   @@map("users")
+}
+
+model Doctor {
+  id        Int     @id @default(autoincrement())
+  userId    Int     @unique @map("user_id")
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialty    String
+  bio          String?
+  services     DoctorService[]
+  workingHours WorkingHours[]
+  daysOff      DayOff[]
+
+  @@map("doctors")
+}
+
+model DoctorService {
+  doctorId  Int     @map("doctor_id")
+  doctor    Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  serviceId Int     @map("service_id")
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([doctorId, serviceId])
+  @@index([serviceId])
+  @@map("doctor_services")
+}
+
+model WorkingHours {
+  id        Int                   @id @default(autoincrement())
+  doctorId  Int                   @map("doctor_id")
+  doctor    Doctor                @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  weekday   Int
+  startTime Time(precision: 0)    @map("start_time")
+  endTime   Time(precision: 0)    @map("end_time")
+
+  @@unique([doctorId, weekday, startTime])
+  @@check(expression: sql`weekday BETWEEN 1 AND 7`, name: "working_hours_weekday_valid")
+  @@check(expression: sql`start_time < end_time`, name: "working_hours_start_before_end")
+  @@map("working_hours")
+}
+
+model DayOff {
+  id       Int    @id @default(autoincrement())
+  doctorId Int    @map("doctor_id")
+  doctor   Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  date     Date
+
+  @@unique([doctorId, date])
+  @@map("days_off")
 }

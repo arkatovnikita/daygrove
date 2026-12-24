@@ -1,0 +1,74 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Post,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Public } from '../auth/public.decorator.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { AddDaysOffDto } from './add-days-off.dto.js';
+import { DayOffDto } from './day-off.dto.js';
+import { DaysOffService } from './days-off.service.js';
+
+@ApiTags('doctors')
+@Controller('doctors/:id/days-off')
+export class DaysOffController {
+  constructor(private readonly daysOffService: DaysOffService) {}
+
+  @Public()
+  @Get()
+  @ApiOkResponse({ type: DayOffDto, isArray: true })
+  @ApiNotFoundResponse({ description: 'Doctor not found' })
+  findForDoctor(
+    @Param('id', ParseIntPipe) doctorId: number,
+  ): Promise<DayOffDto[]> {
+    return this.daysOffService.findForDoctor(doctorId);
+  }
+
+  @Roles('admin')
+  @Post()
+  @ApiBearerAuth()
+  @ApiCreatedResponse({ type: DayOffDto, isArray: true })
+  @ApiBadRequestResponse({ description: 'Invalid dates or too many days' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
+  @ApiForbiddenResponse({ description: 'Only an admin can add days off' })
+  @ApiNotFoundResponse({ description: 'Doctor not found' })
+  addForDoctor(
+    @Param('id', ParseIntPipe) doctorId: number,
+    @Body() addDaysOffDto: AddDaysOffDto,
+  ): Promise<DayOffDto[]> {
+    return this.daysOffService.addForDoctor(doctorId, addDaysOffDto);
+  }
+
+  @Roles('admin')
+  @Delete(':date')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiNoContentResponse({ description: 'Day off removed' })
+  @ApiBadRequestResponse({ description: 'Invalid date' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
+  @ApiForbiddenResponse({ description: 'Only an admin can remove days off' })
+  @ApiNotFoundResponse({ description: 'Doctor or day off not found' })
+  removeForDoctor(
+    @Param('id', ParseIntPipe) doctorId: number,
+    @Param('date') date: string,
+  ): Promise<void> {
+    return this.daysOffService.removeForDoctor(doctorId, date);
+  }
+}

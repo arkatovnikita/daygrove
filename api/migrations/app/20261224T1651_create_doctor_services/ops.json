@@ -1,0 +1,253 @@
+[
+  {
+    "id": "table.doctor_services",
+    "label": "Create table \"doctor_services\"",
+    "summary": "Creates table \"doctor_services\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "doctor_services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"doctor_services\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"doctor_services\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"doctor_services\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"doctor_services\"",
+        "sql": "CREATE TABLE \"public\".\"doctor_services\" (\n  \"doctor_id\" int4 NOT NULL,\n  \"service_id\" int4 NOT NULL,\n  PRIMARY KEY (\"doctor_id\", \"service_id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"doctor_services\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"doctor_services\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"doctor_services\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.doctor_services.doctor_services_doctor_id_idx_273f20d1",
+    "label": "Create index \"doctor_services_doctor_id_idx_273f20d1\" on \"doctor_services\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "doctor_services_doctor_id_idx_273f20d1",
+        "table": "doctor_services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"doctor_services_doctor_id_idx_273f20d1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"doctor_services_doctor_id_idx_273f20d1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"doctor_services_doctor_id_idx_273f20d1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"doctor_services_doctor_id_idx_273f20d1\"",
+        "sql": "CREATE INDEX \"doctor_services_doctor_id_idx_273f20d1\" ON \"public\".\"doctor_services\" (\"doctor_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"doctor_services_doctor_id_idx_273f20d1\" exists on \"doctor_services\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"doctor_services_doctor_id_idx_273f20d1\"",
+          "i",
+          "I",
+          "\"public\".\"doctor_services\"",
+          "btree",
+          "[\"doctor_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.doctor_services.doctor_services_service_id_idx_cd05e196",
+    "label": "Create index \"doctor_services_service_id_idx_cd05e196\" on \"doctor_services\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "doctor_services_service_id_idx_cd05e196",
+        "table": "doctor_services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"doctor_services_service_id_idx_cd05e196\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"doctor_services_service_id_idx_cd05e196\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"doctor_services_service_id_idx_cd05e196\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"doctor_services_service_id_idx_cd05e196\"",
+        "sql": "CREATE INDEX \"doctor_services_service_id_idx_cd05e196\" ON \"public\".\"doctor_services\" (\"service_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"doctor_services_service_id_idx_cd05e196\" exists on \"doctor_services\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"doctor_services_service_id_idx_cd05e196\"",
+          "i",
+          "I",
+          "\"public\".\"doctor_services\"",
+          "btree",
+          "[\"service_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.doctor_services.doctor_services_doctor_id_fkey",
+    "label": "Add foreign key \"doctor_services_doctor_id_fkey\" on \"doctor_services\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "doctor_services_doctor_id_fkey",
+        "table": "doctor_services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"doctor_services_doctor_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "doctor_services_doctor_id_fkey",
+          "public",
+          "\"public\".\"doctor_services\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"doctor_services_doctor_id_fkey\" on \"doctor_services\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"doctor_services_doctor_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"doctor_services\"\nADD CONSTRAINT \"doctor_services_doctor_id_fkey\"\nFOREIGN KEY (\"doctor_id\")\nREFERENCES \"public\".\"doctors\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"doctor_services_doctor_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "doctor_services_doctor_id_fkey",
+          "public",
+          "\"public\".\"doctor_services\"",
+          "f",
+          "[\"doctor_id\"]",
+          "\"public\".\"doctors\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.doctor_services.doctor_services_service_id_fkey",
+    "label": "Add foreign key \"doctor_services_service_id_fkey\" on \"doctor_services\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "doctor_services_service_id_fkey",
+        "table": "doctor_services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"doctor_services_service_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "doctor_services_service_id_fkey",
+          "public",
+          "\"public\".\"doctor_services\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"doctor_services_service_id_fkey\" on \"doctor_services\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"doctor_services_service_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"doctor_services\"\nADD CONSTRAINT \"doctor_services_service_id_fkey\"\nFOREIGN KEY (\"service_id\")\nREFERENCES \"public\".\"services\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"doctor_services_service_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "doctor_services_service_id_fkey",
+          "public",
+          "\"public\".\"doctor_services\"",
+          "f",
+          "[\"service_id\"]",
+          "\"public\".\"services\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

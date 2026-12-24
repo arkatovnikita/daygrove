@@ -9,4 +9,7 @@ export class ServiceDto {
 
   @ApiProperty({ example: 30 })
   durationMinutes: number;
+
+  @ApiProperty({ example: 4000, description: 'Price in pence: 4000 is £40.00' })
+  pricePence: number;
 }
