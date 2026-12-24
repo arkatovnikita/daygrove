@@ -22,6 +22,12 @@ const staff = [
   },
 ] as const;
 
+const doctorProfile = {
+  email: 'doctor@daygrove.test',
+  specialty: 'General dentist',
+  bio: 'Gentle care for the whole family.',
+};
+
 function readPassword(variableName: string): string {
   const password = process.env[variableName];
   if (!password) {
@@ -56,6 +62,21 @@ for (const member of staff) {
       passwordHash: await hash(readPassword(member.passwordVariable)),
     });
   }
+}
+
+const doctorUser = await db.orm.public.User.firstOrThrow({
+  email: doctorProfile.email,
+});
+const existingDoctor = await db.orm.public.Doctor.first({
+  userId: doctorUser.id,
+});
+
+if (existingDoctor === null) {
+  await db.orm.public.Doctor.create({
+    userId: doctorUser.id,
+    specialty: doctorProfile.specialty,
+    bio: doctorProfile.bio,
+  });
 }
 
 await db.close();

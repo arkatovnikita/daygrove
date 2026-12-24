@@ -29,6 +29,17 @@ model User {
   name         String
   role         Role                  @default(client)
   createdAt    temporal.CreatedAt    @default(now()) @map("created_at")
+  doctor       Doctor?
 
   @@map("users")
+}
+
+model Doctor {
+  id        Int     @id @default(autoincrement())
+  userId    Int     @unique @map("user_id")
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialty String
+  bio       String?
+
+  @@map("doctors")
 }
