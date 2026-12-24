@@ -12,3 +12,21 @@ model Service {
 
   @@map("services")
 }
+
+enum Role {
+  @@type("pg/text@1")
+  client = "client"
+  doctor = "doctor"
+  admin  = "admin"
+}
+
+model User {
+  id           Int                   @id @default(autoincrement())
+  email        String                @unique
+  passwordHash String                @map("password_hash")
+  name         String
+  role         Role                  @default(client)
+  createdAt    temporal.CreatedAt    @default(now()) @map("created_at")
+
+  @@map("users")
+}
