@@ -1,11 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  ParseIntPipe,
-  Put,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -15,6 +8,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ParseIdPipe } from '../common/parse-id.pipe.js';
 import { Public } from '../auth/public.decorator.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { SetWorkingHoursDto } from './set-working-hours.dto.js';
@@ -31,7 +25,7 @@ export class WorkingHoursController {
   @ApiOkResponse({ type: WorkingIntervalDto, isArray: true })
   @ApiNotFoundResponse({ description: 'Doctor not found' })
   findForDoctor(
-    @Param('id', ParseIntPipe) doctorId: number,
+    @Param('id', ParseIdPipe) doctorId: number,
   ): Promise<WorkingIntervalDto[]> {
     return this.workingHoursService.findForDoctor(doctorId);
   }
@@ -47,7 +41,7 @@ export class WorkingHoursController {
   @ApiForbiddenResponse({ description: 'Only an admin can change schedules' })
   @ApiNotFoundResponse({ description: 'Doctor not found' })
   setForDoctor(
-    @Param('id', ParseIntPipe) doctorId: number,
+    @Param('id', ParseIdPipe) doctorId: number,
     @Body() setWorkingHoursDto: SetWorkingHoursDto,
   ): Promise<WorkingIntervalDto[]> {
     return this.workingHoursService.setForDoctor(doctorId, setWorkingHoursDto);

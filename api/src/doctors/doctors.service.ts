@@ -46,15 +46,15 @@ export class DoctorsService {
       return await this.prisma.db.transaction(async (tx) => {
         const user = await tx.orm.public.User.create({
           email: createDoctorDto.email.toLowerCase(),
-          name: createDoctorDto.name.trim(),
+          name: createDoctorDto.name,
           role: 'doctor',
           passwordHash,
         });
 
         const doctor = await tx.orm.public.Doctor.create({
           userId: user.id,
-          specialty: createDoctorDto.specialty.trim(),
-          bio: createDoctorDto.bio?.trim() ?? null,
+          specialty: createDoctorDto.specialty,
+          bio: createDoctorDto.bio ?? null,
         });
 
         return {

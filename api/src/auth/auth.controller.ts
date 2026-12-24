@@ -5,7 +5,9 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  UseGuards,
 } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -13,6 +15,7 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { AuthUser } from './auth-user.js';
@@ -24,6 +27,8 @@ import { Public } from './public.decorator.js';
 import { RegisterDto } from './register.dto.js';
 import { UserDto } from './user.dto.js';
 
+const TOO_MANY_ATTEMPTS = 'More than 5 attempts in a minute';
+
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
@@ -31,6 +36,8 @@ export class AuthController {
 
   @Public()
   @Post('register')
+  @UseGuards(ThrottlerGuard)
+  @ApiTooManyRequestsResponse({ description: TOO_MANY_ATTEMPTS })
   @ApiCreatedResponse({ type: UserDto })
   @ApiBadRequestResponse({ description: 'Invalid email, name or password' })
   @ApiConflictResponse({ description: 'Email is already registered' })
@@ -40,6 +47,8 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @UseGuards(ThrottlerGuard)
+  @ApiTooManyRequestsResponse({ description: TOO_MANY_ATTEMPTS })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: LoginResponseDto })
   @ApiUnauthorizedResponse({ description: 'Invalid email or password' })

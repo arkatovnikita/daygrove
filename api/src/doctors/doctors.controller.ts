@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  ParseIntPipe,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -20,6 +11,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ParseIdPipe } from '../common/parse-id.pipe.js';
 import { Public } from '../auth/public.decorator.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { CreateDoctorDto } from './create-doctor.dto.js';
@@ -43,7 +35,7 @@ export class DoctorsController {
   @ApiOkResponse({ type: DoctorDto, isArray: true })
   @ApiBadRequestResponse({ description: 'serviceId is not a number' })
   findAll(
-    @Query('serviceId', new ParseIntPipe({ optional: true }))
+    @Query('serviceId', new ParseIdPipe({ optional: true }))
     serviceId?: number,
   ): Promise<DoctorDto[]> {
     return this.doctorsService.findAll(serviceId);
@@ -70,7 +62,7 @@ export class DoctorsController {
   @ApiForbiddenResponse({ description: 'Only an admin can change services' })
   @ApiNotFoundResponse({ description: 'Doctor not found' })
   setServices(
-    @Param('id', ParseIntPipe) doctorId: number,
+    @Param('id', ParseIdPipe) doctorId: number,
     @Body() setDoctorServicesDto: SetDoctorServicesDto,
   ): Promise<DoctorDto> {
     return this.doctorsService.setServices(doctorId, setDoctorServicesDto);
