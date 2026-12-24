@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'8372232a9badd4cdeed4f62a7ec5fe61ef85f9853db19aeae45b406f170330c3'>;
+  StorageHashBase<'084538f4a58b9cc10645b6a5893989833a99f01cedee919b1b4efc4992de18ac'>;
 export type ExecutionHash =
   ExecutionHashBase<'8683e790d53098c6f2b51c84bf33aae1dd5381ee34ec57ad3951ed455fa01e46'>;
 export type ProfileHash =
@@ -351,7 +351,8 @@ export namespace Models {
     userId: FieldOutputTypes['public']['Doctor']['userId'];
     services: public_DoctorService[];
     user: public_User;
-    readonly [RelationKeys]?: 'services' | 'user';
+    workingHours: public_WorkingHours[];
+    readonly [RelationKeys]?: 'services' | 'user' | 'workingHours';
   };
   export type public_DoctorService = {
     doctorId: FieldOutputTypes['public']['DoctorService']['doctorId'];
@@ -378,6 +379,15 @@ export namespace Models {
     doctor: public_Doctor | null;
     readonly [RelationKeys]?: 'doctor';
   };
+  export type public_WorkingHours = {
+    doctorId: FieldOutputTypes['public']['WorkingHours']['doctorId'];
+    endTime: FieldOutputTypes['public']['WorkingHours']['endTime'];
+    id: FieldOutputTypes['public']['WorkingHours']['id'];
+    startTime: FieldOutputTypes['public']['WorkingHours']['startTime'];
+    weekday: FieldOutputTypes['public']['WorkingHours']['weekday'];
+    doctor: public_Doctor;
+    readonly [RelationKeys]?: 'doctor';
+  };
 }
 
 export declare const models: {
@@ -386,6 +396,7 @@ export declare const models: {
     DoctorService: Models.public_DoctorService;
     Service: Models.public_Service;
     User: Models.public_User;
+    WorkingHours: Models.public_WorkingHours;
   };
 };
 
@@ -604,6 +615,72 @@ type ContractBase = Omit<
               indexes: readonly [];
               foreignKeys: readonly [];
             };
+            readonly working_hours: {
+              columns: {
+                readonly doctor_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly end_time: {
+                  readonly dataType: 'pg/time';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 0 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly start_time: {
+                  readonly dataType: 'pg/time';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 0 };
+                  readonly many: false;
+                };
+                readonly weekday: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['doctor_id', 'weekday', 'start_time'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'working_hours_doctor_id_idx_273f20d1';
+                  readonly prefix: 'working_hours_doctor_id_idx';
+                  readonly columns: readonly ['doctor_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'working_hours';
+                    readonly columns: readonly ['doctor_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'doctors';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly Role: {
@@ -628,6 +705,10 @@ type ContractBase = Omit<
     readonly doctors: { readonly namespace: 'public' & NamespaceId; readonly model: 'Doctor' };
     readonly services: { readonly namespace: 'public' & NamespaceId; readonly model: 'Service' };
     readonly users: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+    readonly working_hours: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'WorkingHours';
+    };
   };
   readonly domain: {
     readonly namespaces: {
@@ -671,6 +752,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['userId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly workingHours: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkingHours';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['doctorId'];
                 };
               };
             };
@@ -829,6 +921,63 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly passwordHash: { readonly column: 'password_hash' };
                 readonly role: { readonly column: 'role' };
+              };
+            };
+          };
+          readonly WorkingHours: {
+            readonly fields: {
+              readonly doctorId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly endTime: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly typeParams: { readonly precision: 0 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly startTime: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly typeParams: { readonly precision: 0 };
+                };
+              };
+              readonly weekday: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly doctor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Doctor';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['doctorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'working_hours';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly doctorId: { readonly column: 'doctor_id' };
+                readonly endTime: { readonly column: 'end_time' };
+                readonly id: { readonly column: 'id' };
+                readonly startTime: { readonly column: 'start_time' };
+                readonly weekday: { readonly column: 'weekday' };
               };
             };
           };

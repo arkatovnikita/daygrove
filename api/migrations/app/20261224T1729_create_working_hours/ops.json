@@ -1,0 +1,200 @@
+[
+  {
+    "id": "table.working_hours",
+    "label": "Create table \"working_hours\"",
+    "summary": "Creates table \"working_hours\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "working_hours"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"working_hours\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"working_hours\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"working_hours\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"working_hours\"",
+        "sql": "CREATE TABLE \"public\".\"working_hours\" (\n  \"doctor_id\" int4 NOT NULL,\n  \"end_time\" time(0) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"start_time\" time(0) NOT NULL,\n  \"weekday\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"working_hours_start_before_end_2aa27908\" CHECK (start_time < end_time),\n  CONSTRAINT \"working_hours_weekday_valid_9031dc54\" CHECK (weekday BETWEEN 1 AND 7)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"working_hours\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"working_hours\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"working_hours\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.working_hours.working_hours_doctor_id_weekday_start_time_key",
+    "label": "Add unique constraint on \"working_hours\" (doctor_id, weekday, start_time)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "working_hours_doctor_id_weekday_start_time_key",
+        "table": "working_hours"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"working_hours_doctor_id_weekday_start_time_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "working_hours_doctor_id_weekday_start_time_key",
+          "public",
+          "\"public\".\"working_hours\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"working_hours_doctor_id_weekday_start_time_key\" on \"working_hours\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"working_hours_doctor_id_weekday_start_time_key\"",
+        "sql": "ALTER TABLE \"public\".\"working_hours\" ADD CONSTRAINT \"working_hours_doctor_id_weekday_start_time_key\" UNIQUE (\"doctor_id\", \"weekday\", \"start_time\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"working_hours_doctor_id_weekday_start_time_key\" exists on (doctor_id, weekday, start_time)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "working_hours_doctor_id_weekday_start_time_key",
+          "public",
+          "\"public\".\"working_hours\"",
+          "u",
+          "[\"doctor_id\",\"weekday\",\"start_time\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.working_hours.working_hours_doctor_id_idx_273f20d1",
+    "label": "Create index \"working_hours_doctor_id_idx_273f20d1\" on \"working_hours\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "working_hours_doctor_id_idx_273f20d1",
+        "table": "working_hours"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"working_hours_doctor_id_idx_273f20d1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"working_hours_doctor_id_idx_273f20d1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"working_hours_doctor_id_idx_273f20d1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"working_hours_doctor_id_idx_273f20d1\"",
+        "sql": "CREATE INDEX \"working_hours_doctor_id_idx_273f20d1\" ON \"public\".\"working_hours\" (\"doctor_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"working_hours_doctor_id_idx_273f20d1\" exists on \"working_hours\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"working_hours_doctor_id_idx_273f20d1\"",
+          "i",
+          "I",
+          "\"public\".\"working_hours\"",
+          "btree",
+          "[\"doctor_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.working_hours.working_hours_doctor_id_fkey",
+    "label": "Add foreign key \"working_hours_doctor_id_fkey\" on \"working_hours\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "working_hours_doctor_id_fkey",
+        "table": "working_hours"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"working_hours_doctor_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "working_hours_doctor_id_fkey",
+          "public",
+          "\"public\".\"working_hours\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"working_hours_doctor_id_fkey\" on \"working_hours\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"working_hours_doctor_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"working_hours\"\nADD CONSTRAINT \"working_hours_doctor_id_fkey\"\nFOREIGN KEY (\"doctor_id\")\nREFERENCES \"public\".\"doctors\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"working_hours_doctor_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "working_hours_doctor_id_fkey",
+          "public",
+          "\"public\".\"working_hours\"",
+          "f",
+          "[\"doctor_id\"]",
+          "\"public\".\"doctors\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]
