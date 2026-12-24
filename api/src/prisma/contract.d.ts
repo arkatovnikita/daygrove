@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'332ffff01cb3aee88d2a62e147155d289e0ea288714699316bf382c83f0870a4'>;
+  StorageHashBase<'7c0c1417aec6d6bc9d4b1b2ce29eed0129dc78ed1b534a4af4054280b43de934'>;
 export type ExecutionHash =
   ExecutionHashBase<'8683e790d53098c6f2b51c84bf33aae1dd5381ee34ec57ad3951ed455fa01e46'>;
 export type ProfileHash =
@@ -348,6 +348,7 @@ export namespace Models {
     durationMinutes: FieldOutputTypes['public']['Service']['durationMinutes'];
     id: FieldOutputTypes['public']['Service']['id'];
     name: FieldOutputTypes['public']['Service']['name'];
+    pricePence: FieldOutputTypes['public']['Service']['pricePence'];
     readonly [RelationKeys]?: never;
   };
   export type public_User = {
@@ -407,6 +408,12 @@ type ContractBase = Omit<
                 readonly name: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly price_pence: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
@@ -508,6 +515,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly pricePence: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
             };
             readonly relations: Record<string, never>;
             readonly storage: {
@@ -517,6 +528,7 @@ type ContractBase = Omit<
                 readonly durationMinutes: { readonly column: 'duration_minutes' };
                 readonly id: { readonly column: 'id' };
                 readonly name: { readonly column: 'name' };
+                readonly pricePence: { readonly column: 'price_pence' };
               };
             };
           };

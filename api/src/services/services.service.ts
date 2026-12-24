@@ -19,6 +19,7 @@ export class ServicesService {
       return await this.prisma.db.orm.public.Service.create({
         name: createServiceDto.name.trim(),
         durationMinutes: createServiceDto.durationMinutes,
+        pricePence: createServiceDto.pricePence,
       });
     } catch (error) {
       if (isUniqueViolation(error)) {

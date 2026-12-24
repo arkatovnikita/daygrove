@@ -1,0 +1,132 @@
+[
+  {
+    "id": "column.services.price_pence",
+    "label": "Add column price_pence to services",
+    "summary": "Adds column price_pence to table services",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "services"
+      }
+    },
+    "operationClass": "additive",
+    "precheck": [
+      {
+        "description": "ensure column \"price_pence\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "services",
+          "price_pence"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"price_pence\" on \"services\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"price_pence\"",
+        "sql": "ALTER TABLE \"public\".\"services\" ADD COLUMN \"price_pence\" int4 DEFAULT (0) NOT NULL"
+      },
+      {
+        "description": "drop temporary default from column \"price_pence\"",
+        "sql": "ALTER TABLE \"public\".\"services\" ALTER COLUMN \"price_pence\" DROP DEFAULT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"price_pence\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "services",
+          "price_pence"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"price_pence\" on \"services\""
+        }
+      },
+      {
+        "description": "verify column \"price_pence\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "services",
+          "price_pence",
+          "NO"
+        ]
+      },
+      {
+        "description": "verify column \"price_pence\" has no default after temporary default removal",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"column_default\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "public",
+          "services",
+          "price_pence"
+        ]
+      },
+      {
+        "description": "verify column \"price_pence\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "services",
+          "price_pence",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.services.services_price_not_negative_c49a67fe",
+    "label": "Add check constraint \"services_price_not_negative_c49a67fe\" on \"services\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "services_price_not_negative_c49a67fe",
+        "table": "services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"services_price_not_negative_c49a67fe\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "services_price_not_negative_c49a67fe",
+          "public",
+          "\"public\".\"services\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"services_price_not_negative_c49a67fe\" on \"services\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"services_price_not_negative_c49a67fe\"",
+        "sql": "ALTER TABLE \"public\".\"services\" ADD CONSTRAINT \"services_price_not_negative_c49a67fe\" CHECK (price_pence >= 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"services_price_not_negative_c49a67fe\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "services_price_not_negative_c49a67fe",
+          "public",
+          "\"public\".\"services\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

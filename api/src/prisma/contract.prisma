@@ -9,7 +9,9 @@ model Service {
   id              Int    @id @default(autoincrement())
   name            String @unique
   durationMinutes Int    @map("duration_minutes")
+  pricePence      Int    @map("price_pence")
 
+  @@check(expression: sql`price_pence >= 0`, name: "services_price_not_negative")
   @@map("services")
 }
 

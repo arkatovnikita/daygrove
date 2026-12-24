@@ -2,9 +2,9 @@ import { hash } from 'argon2';
 import { db } from './db.js';
 
 const services = [
-  { name: 'Consultation', durationMinutes: 30 },
-  { name: 'Teeth cleaning', durationMinutes: 60 },
-  { name: 'Filling', durationMinutes: 90 },
+  { name: 'Consultation', durationMinutes: 30, pricePence: 4000 },
+  { name: 'Teeth cleaning', durationMinutes: 60, pricePence: 6500 },
+  { name: 'Filling', durationMinutes: 90, pricePence: 12000 },
 ];
 
 const staff = [
@@ -37,6 +37,11 @@ for (const service of services) {
 
   if (existingService === null) {
     await db.orm.public.Service.create(service);
+  } else {
+    await db.orm.public.Service.where({ id: existingService.id }).updateFirst({
+      durationMinutes: service.durationMinutes,
+      pricePence: service.pricePence,
+    });
   }
 }
 
