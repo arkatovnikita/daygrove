@@ -14,9 +14,13 @@ async function bootstrap() {
     .setTitle('Daygrove API')
     .setDescription('Appointment booking for a dental clinic')
     .setVersion('0.1.0')
+    .addBearerAuth()
     .build();
-  SwaggerModule.setup('docs', app, () =>
-    SwaggerModule.createDocument(app, swaggerConfig),
+  SwaggerModule.setup(
+    'docs',
+    app,
+    () => SwaggerModule.createDocument(app, swaggerConfig),
+    { swaggerOptions: { persistAuthorization: true } },
   );
 
   await app.listen(process.env.PORT ?? 3000);
