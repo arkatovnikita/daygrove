@@ -1,0 +1,14 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+model Service {
+  id              Int    @id @default(autoincrement())
+  name            String @unique
+  durationMinutes Int    @map("duration_minutes")
+
+  @@map("services")
+}
