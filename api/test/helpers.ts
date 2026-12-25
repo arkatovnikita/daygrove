@@ -3,9 +3,11 @@ import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { hash } from 'argon2';
 import { App } from 'supertest/types.js';
+import { Temporal } from 'temporal-polyfill';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import type { Role } from '../src/auth/auth-user.js';
+import { CLINIC_TIME_ZONE } from '../src/availability/slots.js';
 import { db } from '../src/prisma/db.js';
 
 export const TEST_PASSWORD = 'test-password-123';
@@ -69,4 +71,25 @@ export async function createService(
 
 export function bearer(user: TestUser): { Authorization: string } {
   return { Authorization: `Bearer ${user.token}` };
+}
+
+export function clinicToday(): Temporal.PlainDate {
+  return Temporal.Now.plainDateISO(CLINIC_TIME_ZONE);
+}
+
+export function nextClinicDate(month: number, day: number): string {
+  const today = clinicToday();
+  const thisYear = today.with({ month, day });
+  const earliest = today.add({ days: 2 });
+
+  return Temporal.PlainDate.compare(thisYear, earliest) >= 0
+    ? thisYear.toString()
+    : thisYear.add({ years: 1 }).toString();
+}
+
+export function clinicInstant(date: string, time: string): string {
+  return Temporal.PlainDateTime.from(`${date}T${time}`)
+    .toZonedDateTime(CLINIC_TIME_ZONE)
+    .toInstant()
+    .toString();
 }

@@ -5,7 +5,11 @@ import {
 } from '@nestjs/common';
 import { Temporal } from 'temporal-polyfill';
 import { AvailabilityService } from '../availability/availability.service.js';
-import { clinicDateOf, clinicTimeOf } from '../availability/slots.js';
+import {
+  clinicDateOf,
+  clinicTimeOf,
+  toUtcString,
+} from '../availability/slots.js';
 import { isExclusionViolation } from '../prisma/database-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AppointmentDto } from './appointment.dto.js';
@@ -27,7 +31,7 @@ export class AppointmentsService {
     const { doctorId, serviceId } = createAppointmentDto;
     const startsAt = this.parseStart(createAppointmentDto.startsAt);
 
-    const { slots } = await this.availabilityService.workingSlots(
+    const slots = await this.availabilityService.workingSlots(
       doctorId,
       serviceId,
       clinicDateOf(startsAt),
@@ -118,8 +122,8 @@ export class AppointmentsService {
         doctorName: appointment.doctor.user.name,
         serviceId: appointment.serviceId,
         serviceName: appointment.service.name,
-        startsAt: appointment.startsAt.toISOString(),
-        endsAt: appointment.endsAt.toISOString(),
+        startsAt: toUtcString(appointment.startsAt),
+        endsAt: toUtcString(appointment.endsAt),
         date: clinicDateOf(startsAt),
         time: clinicTimeOf(startsAt),
         status: appointment.status,

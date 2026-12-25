@@ -18,11 +18,6 @@ import {
   weekdayOf,
 } from './slots.js';
 
-export interface BookableDay {
-  durationMinutes: number;
-  slots: Slot[];
-}
-
 @Injectable()
 export class AvailabilityService {
   constructor(
@@ -34,7 +29,7 @@ export class AvailabilityService {
     doctorId: number,
     query: AvailabilityQueryDto,
   ): Promise<AvailabilityDto> {
-    const { slots } = await this.workingSlots(
+    const slots = await this.workingSlots(
       doctorId,
       query.serviceId,
       query.date,
@@ -60,7 +55,7 @@ export class AvailabilityService {
     doctorId: number,
     serviceId: number,
     date: string,
-  ): Promise<BookableDay> {
+  ): Promise<Slot[]> {
     if (!isRealCalendarDate(date)) {
       throw new BadRequestException('date must exist in the calendar');
     }
@@ -92,14 +87,11 @@ export class AvailabilityService {
           }).all()
         : [];
 
-    return {
-      durationMinutes: service.durationMinutes,
-      slots: buildSlots(
-        date,
-        intervals,
-        service.durationMinutes,
-        Temporal.Now.instant(),
-      ),
-    };
+    return buildSlots(
+      date,
+      intervals,
+      service.durationMinutes,
+      Temporal.Now.instant(),
+    );
   }
 }

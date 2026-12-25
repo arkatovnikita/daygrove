@@ -102,3 +102,7 @@ export function clinicTimeOf(instant: Temporal.Instant): string {
     .toPlainTime()
     .toString({ smallestUnit: 'minute' });
 }
+
+export function toUtcString(date: Date): string {
+  return Temporal.Instant.fromEpochMilliseconds(date.getTime()).toString();
+}

@@ -16,10 +16,10 @@ export class AppointmentDto {
   @ApiProperty({ example: 'Consultation' })
   serviceName: string;
 
-  @ApiProperty({ example: '2027-01-18T09:00:00.000Z', description: 'UTC' })
+  @ApiProperty({ example: '2027-01-18T09:00:00Z', description: 'UTC' })
   startsAt: string;
 
-  @ApiProperty({ example: '2027-01-18T09:30:00.000Z', description: 'UTC' })
+  @ApiProperty({ example: '2027-01-18T09:30:00Z', description: 'UTC' })
   endsAt: string;
 
   @ApiProperty({ example: '2027-01-18', description: 'Date in clinic time' })

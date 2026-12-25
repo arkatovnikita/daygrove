@@ -4,6 +4,7 @@ import {
   clinicDateOf,
   clinicDayBounds,
   removeTakenSlots,
+  toUtcString,
   weekdayOf,
 } from './slots.js';
 
@@ -155,6 +156,21 @@ describe('clinic day helpers', () => {
   it('puts a late UTC evening in summer on the next London day', () => {
     expect(clinicDateOf(Temporal.Instant.from('2027-06-30T23:30:00Z'))).toBe(
       '2027-07-01',
+    );
+  });
+});
+
+describe('toUtcString', () => {
+  it('writes a database time the same way as a free start', () => {
+    const [slot] = buildSlots(
+      '2027-01-05',
+      [{ startTime: '09:00', endTime: '09:30' }],
+      30,
+      longAgo,
+    );
+
+    expect(toUtcString(new Date('2027-01-05T09:00:00.000Z'))).toBe(
+      slot.startsAt,
     );
   });
 });

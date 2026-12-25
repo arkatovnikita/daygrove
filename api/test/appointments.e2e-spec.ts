@@ -1,13 +1,15 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { Temporal } from 'temporal-polyfill';
 import { db } from '../src/prisma/db.js';
 import {
   bearer,
+  clinicInstant,
+  clinicToday,
   createService,
   createTestApp,
   createUser,
+  nextClinicDate,
   resetDatabase,
   TestUser,
 } from './helpers.js';
@@ -17,9 +19,9 @@ interface SlotBody {
   time: string;
 }
 
-const futureDate = Temporal.Now.plainDateISO('Europe/London')
-  .add({ days: 14 })
-  .toString();
+const futureDate = clinicToday().add({ days: 14 }).toString();
+const winterDate = nextClinicDate(1, 20);
+const summerDate = nextClinicDate(7, 20);
 
 describe('Appointments (e2e)', () => {
   let app: INestApplication<App>;
@@ -106,6 +108,7 @@ describe('Appointments (e2e)', () => {
       const startsAt = await startAt('09:00');
 
       const booked = await book(anna, startsAt).expect(201);
+      expect(booked.body.startsAt).toBe(startsAt);
       expect(booked.body).toMatchObject({
         doctorId,
         doctorName: 'Dr. Olivia Brown',
@@ -152,11 +155,24 @@ describe('Appointments (e2e)', () => {
     });
 
     it.each([
-      ['not on the 15 minute grid', '09:05'],
-      ['too late for the visit to end in time', '10:45'],
-      ['before the doctor starts', '08:00'],
-    ])('refuses a start %s', async (_case, time) => {
-      await book(anna, `${futureDate}T${time}:00Z`).expect(400);
+      ['not on the 15 minute grid', '09:05', winterDate],
+      ['not on the 15 minute grid', '09:05', summerDate],
+      ['too late for the visit to end in time', '10:45', winterDate],
+      ['too late for the visit to end in time', '10:45', summerDate],
+      ['before the doctor starts', '08:00', winterDate],
+      ['before the doctor starts', '08:00', summerDate],
+    ])('refuses a start %s (%s on %s)', async (_case, time, date) => {
+      await book(anna, clinicInstant(date, time)).expect(400);
+    });
+
+    it('books London time in summer one hour earlier in UTC', async () => {
+      const booked = await book(
+        anna,
+        clinicInstant(summerDate, '09:00'),
+      ).expect(201);
+
+      expect(booked.body.startsAt).toBe(`${summerDate}T08:00:00Z`);
+      expect(booked.body.time).toBe('09:00');
     });
 
     it('refuses a day off', async () => {
@@ -171,11 +187,9 @@ describe('Appointments (e2e)', () => {
     });
 
     it('refuses a time in the past', async () => {
-      const yesterday = Temporal.Now.plainDateISO('Europe/London')
-        .subtract({ days: 1 })
-        .toString();
+      const yesterday = clinicToday().subtract({ days: 1 }).toString();
 
-      await book(anna, `${yesterday}T09:00:00Z`).expect(400);
+      await book(anna, clinicInstant(yesterday, '09:00')).expect(400);
     });
 
     it.each([

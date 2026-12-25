@@ -1,17 +1,15 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { Temporal } from 'temporal-polyfill';
 import {
   bearer,
+  clinicToday,
   createService,
   createTestApp,
   createUser,
   resetDatabase,
   TestUser,
 } from './helpers.js';
-
-const clinicToday = () => Temporal.Now.plainDateISO('Europe/London');
 
 describe('Availability (e2e)', () => {
   let app: INestApplication<App>;
