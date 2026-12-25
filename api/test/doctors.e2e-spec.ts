@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+import { db } from '../src/prisma/db.js';
 import {
   bearer,
   createService,
@@ -257,6 +258,20 @@ describe('Doctors (e2e)', () => {
 
       await addDaysOff({ from: '2027-06-30' }).expect(400);
       await addDaysOff({ from: '2027-07-01' }).expect(201);
+    });
+
+    it('stores one row when the same day arrives several times at once', async () => {
+      for (const date of ['2027-01-10', '2027-01-11', '2027-01-12']) {
+        const responses = await Promise.all(
+          Array.from({ length: 6 }, () => addDaysOff({ from: date })),
+        );
+
+        expect(responses.map((response) => response.status)).toEqual(
+          Array(6).fill(201),
+        );
+        const rows = await db.orm.public.DayOff.where({ doctorId, date }).all();
+        expect(rows).toHaveLength(1);
+      }
     });
 
     it('removes a day off once', async () => {
