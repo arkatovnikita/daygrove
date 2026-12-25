@@ -4,6 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { fitsWorkingHours } from '../availability/fits-working-hours.js';
+import { Clock } from '../clock/clock.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { lockDoctorSchedule } from '../prisma/schedule-locks.js';
 import { DoctorsService } from './doctors.service.js';
@@ -15,6 +16,7 @@ import { WorkingIntervalDto } from './working-interval.dto.js';
 export class WorkingHoursService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly clock: Clock,
     private readonly doctorsService: DoctorsService,
   ) {}
 
@@ -48,7 +50,7 @@ export class WorkingHoursService {
     await this.prisma.db.transaction(async (tx) => {
       await lockDoctorSchedule(tx, doctorId);
 
-      const now = new Date();
+      const now = this.clock.nowAsDate();
       const upcoming = await tx.orm.public.Appointment.where({
         doctorId,
         status: 'booked',

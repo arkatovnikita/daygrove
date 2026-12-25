@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Temporal } from 'temporal-polyfill';
+import { Clock } from '../clock/clock.js';
 import { isRealCalendarDate } from '../common/calendar-date.js';
 import { DoctorsService } from '../doctors/doctors.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -22,6 +22,7 @@ import {
 export class AvailabilityService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly clock: Clock,
     private readonly doctorsService: DoctorsService,
   ) {}
 
@@ -91,7 +92,7 @@ export class AvailabilityService {
       date,
       intervals,
       service.durationMinutes,
-      Temporal.Now.instant(),
+      this.clock.now(),
     );
   }
 }

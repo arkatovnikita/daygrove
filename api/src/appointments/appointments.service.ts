@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Temporal } from 'temporal-polyfill';
 import type { AuthUser } from '../auth/auth-user.js';
+import { Clock } from '../clock/clock.js';
 import { AvailabilityService } from '../availability/availability.service.js';
 import { fitsWorkingHours } from '../availability/fits-working-hours.js';
 import { clinicDateOf } from '../availability/slots.js';
@@ -29,6 +30,7 @@ export const MAX_UPCOMING_APPOINTMENTS = 3;
 export class AppointmentsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly clock: Clock,
     private readonly availabilityService: AvailabilityService,
   ) {}
 
@@ -79,7 +81,7 @@ export class AppointmentsService {
           throw new BadRequestException('This time is not offered for booking');
         }
 
-        const now = new Date();
+        const now = this.clock.nowAsDate();
         const { upcoming } = await tx.orm.public.Appointment.where({
           clientId,
           status: 'booked',
@@ -126,7 +128,7 @@ export class AppointmentsService {
 
   async cancel(user: AuthUser, appointmentId: number): Promise<AppointmentDto> {
     const visibleTo = user.role === 'admin' ? {} : { clientId: user.id };
-    const now = new Date();
+    const now = this.clock.nowAsDate();
     const cancelledCount = await this.prisma.db.orm.public.Appointment.where({
       id: appointmentId,
       ...visibleTo,
