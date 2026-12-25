@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+import { Temporal } from 'temporal-polyfill';
 import { db } from '../src/prisma/db.js';
 import {
   bearer,
@@ -461,6 +462,108 @@ describe('Appointments (e2e)', () => {
         .sort((first, second) => first - second);
 
       expect(statuses).toEqual([201, 201, 201, 409]);
+    });
+  });
+
+  describe('days off over booked appointments', () => {
+    const addDayOff = (from: string, to?: string) =>
+      request(app.getHttpServer())
+        .post(`/doctors/${doctorId}/days-off`)
+        .set(bearer(admin))
+        .send({ from, to });
+
+    const nextDay = (days: number) =>
+      Temporal.PlainDate.from(futureDate).add({ days }).toString();
+
+    it('refuses a day off on a day with a booking', async () => {
+      await book(anna, await startAt('09:00')).expect(201);
+
+      const response = await addDayOff(futureDate).expect(409);
+      expect(response.body.message).toBe(
+        'The doctor has 1 appointment on these days',
+      );
+
+      const daysOff = await request(app.getHttpServer())
+        .get(`/doctors/${doctorId}/days-off`)
+        .expect(200);
+      expect(daysOff.body).toEqual([]);
+    });
+
+    it('counts bookings on every day of the range', async () => {
+      await book(anna, await startAt('09:00')).expect(201);
+      await book(ben, clinicInstant(nextDay(2), '10:00')).expect(201);
+
+      const response = await addDayOff(futureDate, nextDay(3)).expect(409);
+      expect(response.body.message).toBe(
+        'The doctor has 2 appointments on these days',
+      );
+    });
+
+    it('allows a day off when the booking was cancelled', async () => {
+      const booked = await book(anna, await startAt('09:00')).expect(201);
+      await request(app.getHttpServer())
+        .post(`/appointments/${booked.body.id}/cancel`)
+        .set(bearer(anna))
+        .expect(200);
+
+      await addDayOff(futureDate).expect(201);
+    });
+
+    it('ignores bookings on other days', async () => {
+      await book(anna, await startAt('09:00')).expect(201);
+
+      await addDayOff(nextDay(1)).expect(201);
+    });
+
+    it('ignores bookings with other doctors', async () => {
+      const jamesId = await createDoctor(
+        'james@test.example',
+        'Dr. James Wilson',
+      );
+      await book(
+        anna,
+        clinicInstant(futureDate, '09:00'),
+        consultationId,
+        jamesId,
+      ).expect(201);
+
+      await addDayOff(futureDate).expect(201);
+    });
+
+    it('never ends with a booking on a day off when both arrive together', async () => {
+      const clients = await Promise.all(
+        [1, 2, 3, 4, 5].map((index) =>
+          createUser(app, 'client', `racer${index}@test.example`),
+        ),
+      );
+
+      for (const [index, client] of clients.entries()) {
+        const date = nextDay(index + 1);
+        const [dayOff, booking] = await Promise.all([
+          addDayOff(date),
+          book(client, clinicInstant(date, '09:00')),
+        ]);
+
+        expect(['201/400', '409/201']).toContain(
+          `${dayOff.status}/${booking.status}`,
+        );
+      }
+
+      const conflicts = await db.orm.public.Appointment.where({
+        doctorId,
+        status: 'booked',
+      }).all();
+      const daysOff = await db.orm.public.DayOff.where({ doctorId }).all();
+      const offDates = new Set(daysOff.map((dayOff) => dayOff.date));
+      const bookedOnDayOff = conflicts.filter((appointment) =>
+        offDates.has(
+          Temporal.Instant.fromEpochMilliseconds(appointment.startsAt.getTime())
+            .toZonedDateTimeISO('Europe/London')
+            .toPlainDate()
+            .toString(),
+        ),
+      );
+      expect(bookedOnDayOff).toEqual([]);
     });
   });
 

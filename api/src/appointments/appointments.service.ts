@@ -16,11 +16,13 @@ import {
   violatedConstraint,
 } from '../prisma/database-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  lockClientSchedule,
+  lockDoctorSchedule,
+} from '../prisma/schedule-locks.js';
 import { AppointmentDto } from './appointment.dto.js';
 import { CreateAppointmentDto } from './create-appointment.dto.js';
 
-const DOCTOR_BOOKING_LOCK = 1;
-const CLIENT_BOOKING_LOCK = 2;
 const CLIENT_OVERLAP_CONSTRAINT = 'appointments_client_no_overlap';
 export const MAX_UPCOMING_APPOINTMENTS = 3;
 
@@ -57,16 +59,15 @@ export class AppointmentsService {
     let appointmentId: number;
     try {
       appointmentId = await this.prisma.db.transaction(async (tx) => {
-        for (const [lock, id] of [
-          [DOCTOR_BOOKING_LOCK, doctorId],
-          [CLIENT_BOOKING_LOCK, clientId],
-        ]) {
-          await tx.query(
-            tx.raw
-              .sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(${lock}, ${id})`
-              .returnsRow({ locked: 'pg/int4@1' })
-              .build(),
-          );
+        await lockDoctorSchedule(tx, doctorId);
+        await lockClientSchedule(tx, clientId);
+
+        const dayOff = await tx.orm.public.DayOff.first({
+          doctorId,
+          date: clinicDateOf(startsAt),
+        });
+        if (dayOff !== null) {
+          throw new BadRequestException('This time is not offered for booking');
         }
 
         const now = new Date();

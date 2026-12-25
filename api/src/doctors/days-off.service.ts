@@ -1,11 +1,14 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service.js';
-import { AddDaysOffDto } from './add-days-off.dto.js';
+import { clinicDayBounds } from '../availability/slots.js';
 import { datesFromTo, isRealCalendarDate } from '../common/calendar-date.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { lockDoctorSchedule } from '../prisma/schedule-locks.js';
+import { AddDaysOffDto } from './add-days-off.dto.js';
 import { DayOffDto } from './day-off.dto.js';
 import { DoctorsService } from './doctors.service.js';
 
@@ -52,6 +55,25 @@ export class DaysOffService {
     await this.doctorsService.ensureExists(doctorId);
 
     await this.prisma.db.transaction(async (tx) => {
+      await lockDoctorSchedule(tx, doctorId);
+
+      const { booked } = await tx.orm.public.Appointment.where({
+        doctorId,
+        status: 'booked',
+      })
+        .where((appointment) =>
+          appointment.startsAt.lt(clinicDayBounds(to).end),
+        )
+        .where((appointment) =>
+          appointment.endsAt.gt(clinicDayBounds(from).start),
+        )
+        .aggregate((aggregate) => ({ booked: aggregate.count() }));
+      if (booked > 0) {
+        throw new ConflictException(
+          `The doctor has ${booked} ${booked === 1 ? 'appointment' : 'appointments'} on these days`,
+        );
+      }
+
       const existingDaysOff = await tx.orm.public.DayOff.where({ doctorId })
         .where((dayOff) => dayOff.date.in(dates))
         .all();
