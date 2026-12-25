@@ -22,6 +22,7 @@ import { CreateAppointmentDto } from './create-appointment.dto.js';
 const DOCTOR_BOOKING_LOCK = 1;
 const CLIENT_BOOKING_LOCK = 2;
 const CLIENT_OVERLAP_CONSTRAINT = 'appointments_client_no_overlap';
+export const MAX_UPCOMING_APPOINTMENTS = 3;
 
 @Injectable()
 export class AppointmentsService {
@@ -65,6 +66,19 @@ export class AppointmentsService {
               .sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(${lock}, ${id})`
               .returnsRow({ locked: 'pg/int4@1' })
               .build(),
+          );
+        }
+
+        const now = new Date();
+        const { upcoming } = await tx.orm.public.Appointment.where({
+          clientId,
+          status: 'booked',
+        })
+          .where((appointment) => appointment.startsAt.gt(now))
+          .aggregate((aggregate) => ({ upcoming: aggregate.count() }));
+        if (upcoming >= MAX_UPCOMING_APPOINTMENTS) {
+          throw new ConflictException(
+            `You can have at most ${MAX_UPCOMING_APPOINTMENTS} upcoming appointments`,
           );
         }
 

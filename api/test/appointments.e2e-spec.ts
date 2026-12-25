@@ -228,7 +228,7 @@ describe('Appointments (e2e)', () => {
         createUser(app, 'client', `client${index}@race.example`),
       ),
     );
-    const times = ['09:00', '09:30', '10:00', '10:30'];
+    const times = ['09:00', '09:30', '10:00'];
     const starts = await Promise.all(times.map((time) => startAt(time)));
 
     for (const startsAt of starts) {
@@ -289,7 +289,7 @@ describe('Appointments (e2e)', () => {
         );
       }
 
-      for (const time of ['09:00', '09:30', '10:00', '10:30']) {
+      for (const time of ['09:00', '09:30', '10:00']) {
         const startsAt = await startAt(time);
         const responses = await Promise.all(
           doctorIds.map((id) => book(anna, startsAt, consultationId, id)),
@@ -391,6 +391,76 @@ describe('Appointments (e2e)', () => {
         .post(`/appointments/${booked.body.id}/cancel`)
         .expect(401);
       await cancel(admin, booked.body.id).expect(403);
+    });
+  });
+
+  describe('limit of upcoming appointments', () => {
+    const bookTimes = async (user: TestUser, times: string[]) => {
+      const ids: number[] = [];
+      for (const time of times) {
+        const booked = await book(user, await startAt(time)).expect(201);
+        ids.push(booked.body.id as number);
+      }
+      return ids;
+    };
+
+    it('refuses a fourth upcoming appointment', async () => {
+      await bookTimes(anna, ['09:00', '09:30', '10:00']);
+
+      const fourth = await book(anna, await startAt('10:30')).expect(409);
+      expect(fourth.body.message).toBe(
+        'You can have at most 3 upcoming appointments',
+      );
+
+      await book(ben, await startAt('10:30')).expect(201);
+    });
+
+    it('does not count cancelled appointments', async () => {
+      const [firstId] = await bookTimes(anna, ['09:00', '09:30', '10:00']);
+      await request(app.getHttpServer())
+        .post(`/appointments/${firstId}/cancel`)
+        .set(bearer(anna))
+        .expect(200);
+
+      await book(anna, await startAt('10:30')).expect(201);
+    });
+
+    it('does not count appointments in the past', async () => {
+      for (let daysAgo = 1; daysAgo <= 3; daysAgo++) {
+        const startsAt = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+        await db.orm.public.Appointment.create({
+          clientId: anna.id,
+          doctorId,
+          serviceId: consultationId,
+          startsAt,
+          endsAt: new Date(startsAt.getTime() + 30 * 60 * 1000),
+        });
+      }
+
+      await book(anna, await startAt('09:00')).expect(201);
+    });
+
+    it('keeps the limit when 4 requests to 4 doctors arrive together', async () => {
+      const doctorIds = [doctorId];
+      for (let index = 1; index < 4; index++) {
+        doctorIds.push(
+          await createDoctor(`doctor${index}@test.example`, `Dr. ${index}`),
+        );
+      }
+      const starts = await Promise.all(
+        ['09:00', '09:30', '10:00', '10:30'].map((time) => startAt(time)),
+      );
+
+      const responses = await Promise.all(
+        doctorIds.map((id, index) =>
+          book(anna, starts[index], consultationId, id),
+        ),
+      );
+      const statuses = responses
+        .map((response) => response.status)
+        .sort((first, second) => first - second);
+
+      expect(statuses).toEqual([201, 201, 201, 409]);
     });
   });
 
