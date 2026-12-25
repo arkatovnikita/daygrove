@@ -1,5 +1,11 @@
 import { Temporal } from 'temporal-polyfill';
-import { buildSlots, weekdayOf } from './slots.js';
+import {
+  buildSlots,
+  clinicDateOf,
+  clinicDayBounds,
+  removeTakenSlots,
+  weekdayOf,
+} from './slots.js';
 
 const longAgo = Temporal.Instant.from('2000-01-01T00:00:00Z');
 
@@ -106,5 +112,49 @@ describe('buildSlots', () => {
     );
 
     expect(slots[0].startsAt).toBe('2027-10-31T10:00:00Z');
+  });
+});
+
+describe('removeTakenSlots', () => {
+  const slots = buildSlots(
+    '2027-01-05',
+    [{ startTime: '09:00', endTime: '11:00' }],
+    30,
+    longAgo,
+  );
+
+  it('removes every start whose visit would overlap a booking', () => {
+    const free = removeTakenSlots(slots, [
+      {
+        startsAt: new Date('2027-01-05T09:30:00Z'),
+        endsAt: new Date('2027-01-05T10:00:00Z'),
+      },
+    ]);
+
+    expect(free.map((slot) => slot.time)).toEqual([
+      '09:00',
+      '10:00',
+      '10:15',
+      '10:30',
+    ]);
+  });
+
+  it('keeps everything when nothing is booked', () => {
+    expect(removeTakenSlots(slots, [])).toEqual(slots);
+  });
+});
+
+describe('clinic day helpers', () => {
+  it('finds the UTC bounds of a London day in summer', () => {
+    expect(clinicDayBounds('2027-07-01')).toEqual({
+      start: new Date('2027-06-30T23:00:00Z'),
+      end: new Date('2027-07-01T23:00:00Z'),
+    });
+  });
+
+  it('puts a late UTC evening in summer on the next London day', () => {
+    expect(clinicDateOf(Temporal.Instant.from('2027-06-30T23:30:00Z'))).toBe(
+      '2027-07-01',
+    );
   });
 });

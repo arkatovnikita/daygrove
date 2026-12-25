@@ -1,0 +1,239 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { App } from 'supertest/types.js';
+import { Temporal } from 'temporal-polyfill';
+import { db } from '../src/prisma/db.js';
+import {
+  bearer,
+  createService,
+  createTestApp,
+  createUser,
+  resetDatabase,
+  TestUser,
+} from './helpers.js';
+
+interface SlotBody {
+  startsAt: string;
+  time: string;
+}
+
+const futureDate = Temporal.Now.plainDateISO('Europe/London')
+  .add({ days: 14 })
+  .toString();
+
+describe('Appointments (e2e)', () => {
+  let app: INestApplication<App>;
+  let admin: TestUser;
+  let anna: TestUser;
+  let ben: TestUser;
+  let doctorId: number;
+  let consultationId: number;
+  let fillingId: number;
+
+  const freeSlots = async (serviceId = consultationId) => {
+    const response = await request(app.getHttpServer())
+      .get(`/doctors/${doctorId}/availability`)
+      .query({ serviceId, date: futureDate })
+      .expect(200);
+    return response.body.slots as SlotBody[];
+  };
+
+  const startAt = async (time: string, serviceId = consultationId) => {
+    const slot = (await freeSlots(serviceId)).find(
+      (candidate) => candidate.time === time,
+    );
+    if (slot === undefined) {
+      throw new Error(`No free slot at ${time}`);
+    }
+    return slot.startsAt;
+  };
+
+  const book = (user: TestUser, startsAt: string, serviceId = consultationId) =>
+    request(app.getHttpServer())
+      .post('/appointments')
+      .set(bearer(user))
+      .send({ doctorId, serviceId, startsAt });
+
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase();
+    admin = await createUser(app, 'admin');
+    anna = await createUser(app, 'client', 'anna@test.example');
+    ben = await createUser(app, 'client', 'ben@test.example');
+    consultationId = await createService('Consultation', 30);
+    fillingId = await createService('Filling', 90);
+
+    const doctor = await request(app.getHttpServer())
+      .post('/doctors')
+      .set(bearer(admin))
+      .send({
+        email: 'olivia@test.example',
+        name: 'Dr. Olivia Brown',
+        password: 'first-login-password',
+        specialty: 'General dentist',
+      })
+      .expect(201);
+    doctorId = doctor.body.id;
+
+    await request(app.getHttpServer())
+      .put(`/doctors/${doctorId}/services`)
+      .set(bearer(admin))
+      .send({ serviceIds: [consultationId, fillingId] })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .put(`/doctors/${doctorId}/working-hours`)
+      .set(bearer(admin))
+      .send({
+        intervals: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+          weekday,
+          startTime: '09:00',
+          endTime: '11:00',
+        })),
+      })
+      .expect(200);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  describe('POST /appointments', () => {
+    it('books a free start and shows it in GET /appointments/me', async () => {
+      const startsAt = await startAt('09:00');
+
+      const booked = await book(anna, startsAt).expect(201);
+      expect(booked.body).toMatchObject({
+        doctorId,
+        doctorName: 'Dr. Olivia Brown',
+        serviceId: consultationId,
+        serviceName: 'Consultation',
+        date: futureDate,
+        time: '09:00',
+        status: 'booked',
+      });
+
+      const mine = await request(app.getHttpServer())
+        .get('/appointments/me')
+        .set(bearer(anna))
+        .expect(200);
+      expect(mine.body).toEqual([booked.body]);
+    });
+
+    it('removes the booked time from the free starts', async () => {
+      await book(anna, await startAt('09:00')).expect(201);
+
+      const times = (await freeSlots()).map((slot) => slot.time);
+      expect(times).not.toContain('09:00');
+      expect(times).not.toContain('09:15');
+      expect(times).toContain('09:30');
+    });
+
+    it('answers 409 when the time is already taken', async () => {
+      const startsAt = await startAt('09:00');
+      await book(anna, startsAt).expect(201);
+
+      await book(ben, startsAt).expect(409);
+    });
+
+    it('does not let a long visit run over a short one', async () => {
+      const fillingStart = await startAt('09:00', fillingId);
+      await book(anna, await startAt('10:00')).expect(201);
+
+      await book(ben, fillingStart, fillingId).expect(409);
+    });
+
+    it('lets visits follow each other end to start', async () => {
+      await book(anna, await startAt('09:00')).expect(201);
+      await book(ben, await startAt('09:30')).expect(201);
+    });
+
+    it.each([
+      ['not on the 15 minute grid', '09:05'],
+      ['too late for the visit to end in time', '10:45'],
+      ['before the doctor starts', '08:00'],
+    ])('refuses a start %s', async (_case, time) => {
+      await book(anna, `${futureDate}T${time}:00Z`).expect(400);
+    });
+
+    it('refuses a day off', async () => {
+      const startsAt = await startAt('09:00');
+      await request(app.getHttpServer())
+        .post(`/doctors/${doctorId}/days-off`)
+        .set(bearer(admin))
+        .send({ from: futureDate })
+        .expect(201);
+
+      await book(anna, startsAt).expect(400);
+    });
+
+    it('refuses a time in the past', async () => {
+      const yesterday = Temporal.Now.plainDateISO('Europe/London')
+        .subtract({ days: 1 })
+        .toString();
+
+      await book(anna, `${yesterday}T09:00:00Z`).expect(400);
+    });
+
+    it.each([
+      ['without a time zone', '2027-01-18T09:00:00'],
+      ['in the wrong format', '18.01.2027 09:00'],
+      ['on a day that does not exist', '2027-02-30T09:00:00Z'],
+    ])('rejects a start %s', async (_case, startsAt) => {
+      await book(anna, startsAt).expect(400);
+    });
+
+    it('is only for clients', async () => {
+      const startsAt = await startAt('09:00');
+
+      await request(app.getHttpServer())
+        .post('/appointments')
+        .send({ doctorId, serviceId: consultationId, startsAt })
+        .expect(401);
+      await book(admin, startsAt).expect(403);
+    });
+  });
+
+  it('lets only one of 10 simultaneous requests book the same time', async () => {
+    const clients = await Promise.all(
+      Array.from({ length: 10 }, (_, index) =>
+        createUser(app, 'client', `client${index}@race.example`),
+      ),
+    );
+    const times = ['09:00', '09:30', '10:00', '10:30'];
+    const starts = await Promise.all(times.map((time) => startAt(time)));
+
+    for (const startsAt of starts) {
+      const responses = await Promise.all(
+        clients.map((client) => book(client, startsAt)),
+      );
+      const statuses = responses
+        .map((response) => response.status)
+        .sort((first, second) => first - second);
+
+      expect(statuses).toEqual([
+        201, 409, 409, 409, 409, 409, 409, 409, 409, 409,
+      ]);
+    }
+
+    const rows = await db.orm.public.Appointment.where({
+      doctorId,
+      status: 'booked',
+    }).all();
+    expect(rows).toHaveLength(times.length);
+  });
+
+  it('shows each client only their own appointments', async () => {
+    await book(anna, await startAt('09:00')).expect(201);
+
+    const bens = await request(app.getHttpServer())
+      .get('/appointments/me')
+      .set(bearer(ben))
+      .expect(200);
+
+    expect(bens.body).toEqual([]);
+  });
+});

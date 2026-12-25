@@ -40,7 +40,7 @@ export function buildSlots(
         slots.push({
           startsAt: start.toInstant().toString(),
           endsAt: end.toInstant().toString(),
-          time: start.toPlainTime().toString({ smallestUnit: 'minute' }),
+          time: clinicTimeOf(start.toInstant()),
         });
       }
 
@@ -59,4 +59,46 @@ function toClinicTime(
   return day
     .toPlainDateTime(Temporal.PlainTime.from(time))
     .toZonedDateTime(CLINIC_TIME_ZONE);
+}
+
+export interface TakenInterval {
+  startsAt: Date;
+  endsAt: Date;
+}
+
+export function removeTakenSlots(
+  slots: Slot[],
+  taken: TakenInterval[],
+): Slot[] {
+  return slots.filter((slot) => {
+    const slotStart = Date.parse(slot.startsAt);
+    const slotEnd = Date.parse(slot.endsAt);
+
+    return taken.every(
+      (interval) =>
+        slotEnd <= interval.startsAt.getTime() ||
+        interval.endsAt.getTime() <= slotStart,
+    );
+  });
+}
+
+export function clinicDayBounds(date: string): { start: Date; end: Date } {
+  const start = Temporal.PlainDate.from(date).toZonedDateTime(CLINIC_TIME_ZONE);
+  const end = start.add({ days: 1 });
+
+  return {
+    start: new Date(start.epochMilliseconds),
+    end: new Date(end.epochMilliseconds),
+  };
+}
+
+export function clinicDateOf(instant: Temporal.Instant): string {
+  return instant.toZonedDateTimeISO(CLINIC_TIME_ZONE).toPlainDate().toString();
+}
+
+export function clinicTimeOf(instant: Temporal.Instant): string {
+  return instant
+    .toZonedDateTimeISO(CLINIC_TIME_ZONE)
+    .toPlainTime()
+    .toString({ smallestUnit: 'minute' });
 }

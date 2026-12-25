@@ -30,7 +30,7 @@ export async function createTestApp(): Promise<INestApplication<App>> {
 export async function resetDatabase(): Promise<void> {
   await db.execute(
     db.raw
-      .sql`TRUNCATE days_off, working_hours, doctor_services, doctors, users, services RESTART IDENTITY CASCADE`
+      .sql`TRUNCATE appointments, days_off, working_hours, doctor_services, doctors, users, services RESTART IDENTITY CASCADE`
       .affectedCount()
       .build(),
   );

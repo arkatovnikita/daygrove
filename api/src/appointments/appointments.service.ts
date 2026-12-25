@@ -1,0 +1,129 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
+import { Temporal } from 'temporal-polyfill';
+import { AvailabilityService } from '../availability/availability.service.js';
+import { clinicDateOf, clinicTimeOf } from '../availability/slots.js';
+import { isExclusionViolation } from '../prisma/database-errors.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { AppointmentDto } from './appointment.dto.js';
+import { CreateAppointmentDto } from './create-appointment.dto.js';
+
+const BOOKING_LOCK = 1;
+
+@Injectable()
+export class AppointmentsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly availabilityService: AvailabilityService,
+  ) {}
+
+  async book(
+    clientId: number,
+    createAppointmentDto: CreateAppointmentDto,
+  ): Promise<AppointmentDto> {
+    const { doctorId, serviceId } = createAppointmentDto;
+    const startsAt = this.parseStart(createAppointmentDto.startsAt);
+
+    const { slots } = await this.availabilityService.workingSlots(
+      doctorId,
+      serviceId,
+      clinicDateOf(startsAt),
+    );
+    const slot = slots.find(
+      (candidate) =>
+        Temporal.Instant.compare(
+          Temporal.Instant.from(candidate.startsAt),
+          startsAt,
+        ) === 0,
+    );
+    if (slot === undefined) {
+      throw new BadRequestException('This time is not offered for booking');
+    }
+
+    let appointmentId: number;
+    try {
+      appointmentId = await this.prisma.db.transaction(async (tx) => {
+        await tx.query(
+          tx.raw
+            .sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(${BOOKING_LOCK}, ${doctorId})`
+            .returnsRow({ locked: 'pg/int4@1' })
+            .build(),
+        );
+
+        const appointment = await tx.orm.public.Appointment.create({
+          clientId,
+          doctorId,
+          serviceId,
+          startsAt: new Date(slot.startsAt),
+          endsAt: new Date(slot.endsAt),
+        });
+        return appointment.id;
+      });
+    } catch (error) {
+      if (isExclusionViolation(error)) {
+        throw new ConflictException('This time has just been taken');
+      }
+      throw error;
+    }
+
+    const [booked] = await this.findForClient(clientId, appointmentId);
+    return booked;
+  }
+
+  private parseStart(value: string): Temporal.Instant {
+    try {
+      return Temporal.Instant.from(value);
+    } catch {
+      throw new BadRequestException('startsAt must exist in the calendar');
+    }
+  }
+
+  findMine(clientId: number): Promise<AppointmentDto[]> {
+    return this.findForClient(clientId);
+  }
+
+  private async findForClient(
+    clientId: number,
+    appointmentId?: number,
+  ): Promise<AppointmentDto[]> {
+    const appointments = await this.prisma.db.orm.public.Appointment.where({
+      clientId,
+    })
+      .with(
+        (query) =>
+          appointmentId !== undefined && query.where({ id: appointmentId }),
+      )
+      .include('doctor', (doctor) =>
+        doctor.include('user', (user) => user.select('name')),
+      )
+      .include('service', (service) => service.select('name'))
+      .orderBy((appointment) => appointment.startsAt.asc())
+      .all();
+
+    return appointments.map((appointment) => {
+      if (appointment.doctor?.user == null || appointment.service === null) {
+        throw new Error(`Appointment ${appointment.id} has broken links`);
+      }
+
+      const startsAt = Temporal.Instant.fromEpochMilliseconds(
+        appointment.startsAt.getTime(),
+      );
+
+      return {
+        id: appointment.id,
+        doctorId: appointment.doctorId,
+        doctorName: appointment.doctor.user.name,
+        serviceId: appointment.serviceId,
+        serviceName: appointment.service.name,
+        startsAt: appointment.startsAt.toISOString(),
+        endsAt: appointment.endsAt.toISOString(),
+        date: clinicDateOf(startsAt),
+        time: clinicTimeOf(startsAt),
+        status: appointment.status,
+      };
+    });
+  }
+}
