@@ -13,6 +13,7 @@ import {
   buildSlots,
   clinicDayBounds,
   CLINIC_TIME_ZONE,
+  isWithinBookingHorizon,
   removeTakenSlots,
   Slot,
   weekdayOf,
@@ -79,6 +80,11 @@ export class AvailabilityService {
       );
     }
 
+    const now = this.clock.now();
+    if (!isWithinBookingHorizon(date, now)) {
+      return [];
+    }
+
     const dayOff = await orm.DayOff.first({ doctorId, date });
     const intervals =
       dayOff === null
@@ -88,11 +94,6 @@ export class AvailabilityService {
           }).all()
         : [];
 
-    return buildSlots(
-      date,
-      intervals,
-      service.durationMinutes,
-      this.clock.now(),
-    );
+    return buildSlots(date, intervals, service.durationMinutes, now);
   }
 }

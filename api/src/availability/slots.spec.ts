@@ -3,6 +3,7 @@ import {
   buildSlots,
   clinicDateOf,
   clinicDayBounds,
+  isWithinBookingHorizon,
   removeTakenSlots,
   toUtcString,
   weekdayOf,
@@ -171,6 +172,31 @@ describe('toUtcString', () => {
 
     expect(toUtcString(new Date('2027-01-05T09:00:00.000Z'))).toBe(
       slot.startsAt,
+    );
+  });
+});
+
+describe('isWithinBookingHorizon', () => {
+  const now = Temporal.Instant.from('2027-01-06T12:00:00Z');
+
+  it('allows dates up to 90 days ahead', () => {
+    expect(isWithinBookingHorizon('2027-01-06', now)).toBe(true);
+    expect(isWithinBookingHorizon('2027-04-06', now)).toBe(true);
+  });
+
+  it('refuses the 91st day and later', () => {
+    expect(isWithinBookingHorizon('2027-04-07', now)).toBe(false);
+    expect(isWithinBookingHorizon('9999-12-31', now)).toBe(false);
+  });
+
+  it('counts days from the London date', () => {
+    const londonAfterMidnight = Temporal.Instant.from('2027-06-30T23:30:00Z');
+
+    expect(isWithinBookingHorizon('2027-09-29', londonAfterMidnight)).toBe(
+      true,
+    );
+    expect(isWithinBookingHorizon('2027-09-30', londonAfterMidnight)).toBe(
+      false,
     );
   });
 });

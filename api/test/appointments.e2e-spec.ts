@@ -10,8 +10,8 @@ import {
   createService,
   createTestApp,
   createUser,
-  nextClinicDate,
   resetDatabase,
+  testClock,
   TestUser,
 } from './helpers.js';
 
@@ -21,8 +21,10 @@ interface SlotBody {
 }
 
 const futureDate = clinicToday().add({ days: 14 }).toString();
-const winterDate = nextClinicDate(1, 20);
-const summerDate = nextClinicDate(7, 20);
+const seasons = {
+  winter: { date: '2027-01-20', now: '2027-01-06T12:00:00Z' },
+  summer: { date: '2027-07-20', now: '2027-07-06T12:00:00Z' },
+};
 
 describe('Appointments (e2e)', () => {
   let app: INestApplication<App>;
@@ -101,6 +103,7 @@ describe('Appointments (e2e)', () => {
   });
 
   beforeEach(async () => {
+    testClock.unfreeze();
     await resetDatabase();
     admin = await createUser(app, 'admin');
     anna = await createUser(app, 'client', 'anna@test.example');
@@ -113,6 +116,43 @@ describe('Appointments (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  describe('booking horizon', () => {
+    const today = '2027-01-06';
+    const lastDay = '2027-04-06';
+    const firstDayTooFar = '2027-04-07';
+
+    const slotsOn = async (date: string) => {
+      const response = await request(app.getHttpServer())
+        .get(`/doctors/${doctorId}/availability`)
+        .query({ serviceId: consultationId, date })
+        .expect(200);
+      return response.body.slots as SlotBody[];
+    };
+
+    beforeEach(() => {
+      testClock.freezeAt(`${today}T12:00:00Z`);
+    });
+
+    it('offers times up to 90 days ahead and none after', async () => {
+      expect(await slotsOn(lastDay)).not.toEqual([]);
+      expect(await slotsOn(firstDayTooFar)).toEqual([]);
+    });
+
+    it('books the last day of the horizon', async () => {
+      await book(anna, clinicInstant(lastDay, '09:00')).expect(201);
+    });
+
+    it.each([
+      ['the 91st day', clinicInstant(firstDayTooFar, '09:00')],
+      ['the year 9999', '9999-12-31T09:00:00Z'],
+    ])('refuses a booking on %s', async (_case, startsAt) => {
+      const response = await book(anna, startsAt).expect(400);
+      expect(response.body.message).toBe(
+        'This time is not offered for booking',
+      );
+    });
   });
 
   describe('POST /appointments', () => {
@@ -167,23 +207,30 @@ describe('Appointments (e2e)', () => {
     });
 
     it.each([
-      ['not on the 15 minute grid', '09:05', winterDate],
-      ['not on the 15 minute grid', '09:05', summerDate],
-      ['too late for the visit to end in time', '10:45', winterDate],
-      ['too late for the visit to end in time', '10:45', summerDate],
-      ['before the doctor starts', '08:00', winterDate],
-      ['before the doctor starts', '08:00', summerDate],
-    ])('refuses a start %s (%s on %s)', async (_case, time, date) => {
-      await book(anna, clinicInstant(date, time)).expect(400);
-    });
+      ['not on the 15 minute grid', '09:05', 'winter'],
+      ['not on the 15 minute grid', '09:05', 'summer'],
+      ['too late for the visit to end in time', '10:45', 'winter'],
+      ['too late for the visit to end in time', '10:45', 'summer'],
+      ['before the doctor starts', '08:00', 'winter'],
+      ['before the doctor starts', '08:00', 'summer'],
+    ] as const)(
+      'refuses a start %s (%s in %s)',
+      async (_case, time, season) => {
+        testClock.freezeAt(seasons[season].now);
+
+        await book(anna, clinicInstant(seasons[season].date, time)).expect(400);
+      },
+    );
 
     it('books London time in summer one hour earlier in UTC', async () => {
+      testClock.freezeAt(seasons.summer.now);
+
       const booked = await book(
         anna,
-        clinicInstant(summerDate, '09:00'),
+        clinicInstant(seasons.summer.date, '09:00'),
       ).expect(201);
 
-      expect(booked.body.startsAt).toBe(`${summerDate}T08:00:00Z`);
+      expect(booked.body.startsAt).toBe(`${seasons.summer.date}T08:00:00Z`);
       expect(booked.body.time).toBe('09:00');
     });
 

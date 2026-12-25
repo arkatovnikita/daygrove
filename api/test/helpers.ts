@@ -6,6 +6,7 @@ import { App } from 'supertest/types.js';
 import { Temporal } from 'temporal-polyfill';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
+import { Clock } from '../src/clock/clock.js';
 import type { Role } from '../src/auth/auth-user.js';
 import { CLINIC_TIME_ZONE } from '../src/availability/slots.js';
 import { db } from '../src/prisma/db.js';
@@ -18,10 +19,31 @@ export interface TestUser {
   token: string;
 }
 
+export class TestClock extends Clock {
+  private frozenAt: Temporal.Instant | undefined;
+
+  override now(): Temporal.Instant {
+    return this.frozenAt ?? super.now();
+  }
+
+  freezeAt(instant: string): void {
+    this.frozenAt = Temporal.Instant.from(instant);
+  }
+
+  unfreeze(): void {
+    this.frozenAt = undefined;
+  }
+}
+
+export const testClock = new TestClock();
+
 export async function createTestApp(): Promise<INestApplication<App>> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
-  }).compile();
+  })
+    .overrideProvider(Clock)
+    .useValue(testClock)
+    .compile();
 
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   configureApp(app);
@@ -75,16 +97,6 @@ export function bearer(user: TestUser): { Authorization: string } {
 
 export function clinicToday(): Temporal.PlainDate {
   return Temporal.Now.plainDateISO(CLINIC_TIME_ZONE);
-}
-
-export function nextClinicDate(month: number, day: number): string {
-  const today = clinicToday();
-  const thisYear = today.with({ month, day });
-  const earliest = today.add({ days: 2 });
-
-  return Temporal.PlainDate.compare(thisYear, earliest) >= 0
-    ? thisYear.toString()
-    : thisYear.add({ years: 1 }).toString();
 }
 
 export function clinicInstant(date: string, time: string): string {

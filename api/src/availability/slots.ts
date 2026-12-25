@@ -2,6 +2,7 @@ import { Temporal } from 'temporal-polyfill';
 
 export const CLINIC_TIME_ZONE = 'Europe/London';
 export const SLOT_STEP_MINUTES = 15;
+export const BOOKING_HORIZON_DAYS = 90;
 
 export interface DayInterval {
   startTime: string;
@@ -16,6 +17,18 @@ export interface Slot {
 
 export function weekdayOf(date: string): number {
   return Temporal.PlainDate.from(date).dayOfWeek;
+}
+
+export function isWithinBookingHorizon(
+  date: string,
+  now: Temporal.Instant,
+): boolean {
+  const lastBookableDate = now
+    .toZonedDateTimeISO(CLINIC_TIME_ZONE)
+    .toPlainDate()
+    .add({ days: BOOKING_HORIZON_DAYS });
+
+  return Temporal.PlainDate.compare(date, lastBookableDate) <= 0;
 }
 
 export function buildSlots(
