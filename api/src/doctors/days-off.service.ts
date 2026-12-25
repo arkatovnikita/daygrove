@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AddDaysOffDto } from './add-days-off.dto.js';
-import { datesFromTo, isRealCalendarDate } from './calendar-date.js';
+import { datesFromTo, isRealCalendarDate } from '../common/calendar-date.js';
 import { DayOffDto } from './day-off.dto.js';
 import { DoctorsService } from './doctors.service.js';
 
