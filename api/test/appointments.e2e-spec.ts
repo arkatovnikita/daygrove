@@ -50,11 +50,50 @@ describe('Appointments (e2e)', () => {
     return slot.startsAt;
   };
 
-  const book = (user: TestUser, startsAt: string, serviceId = consultationId) =>
+  const book = (
+    user: TestUser,
+    startsAt: string,
+    serviceId = consultationId,
+    withDoctorId = doctorId,
+  ) =>
     request(app.getHttpServer())
       .post('/appointments')
       .set(bearer(user))
-      .send({ doctorId, serviceId, startsAt });
+      .send({ doctorId: withDoctorId, serviceId, startsAt });
+
+  const createDoctor = async (email: string, name: string) => {
+    const doctor = await request(app.getHttpServer())
+      .post('/doctors')
+      .set(bearer(admin))
+      .send({
+        email,
+        name,
+        password: 'first-login-password',
+        specialty: 'General dentist',
+      })
+      .expect(201);
+    const id = doctor.body.id as number;
+
+    await request(app.getHttpServer())
+      .put(`/doctors/${id}/services`)
+      .set(bearer(admin))
+      .send({ serviceIds: [consultationId, fillingId] })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .put(`/doctors/${id}/working-hours`)
+      .set(bearer(admin))
+      .send({
+        intervals: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+          weekday,
+          startTime: '09:00',
+          endTime: '11:00',
+        })),
+      })
+      .expect(200);
+
+    return id;
+  };
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -68,35 +107,7 @@ describe('Appointments (e2e)', () => {
     consultationId = await createService('Consultation', 30);
     fillingId = await createService('Filling', 90);
 
-    const doctor = await request(app.getHttpServer())
-      .post('/doctors')
-      .set(bearer(admin))
-      .send({
-        email: 'olivia@test.example',
-        name: 'Dr. Olivia Brown',
-        password: 'first-login-password',
-        specialty: 'General dentist',
-      })
-      .expect(201);
-    doctorId = doctor.body.id;
-
-    await request(app.getHttpServer())
-      .put(`/doctors/${doctorId}/services`)
-      .set(bearer(admin))
-      .send({ serviceIds: [consultationId, fillingId] })
-      .expect(200);
-
-    await request(app.getHttpServer())
-      .put(`/doctors/${doctorId}/working-hours`)
-      .set(bearer(admin))
-      .send({
-        intervals: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
-          weekday,
-          startTime: '09:00',
-          endTime: '11:00',
-        })),
-      })
-      .expect(200);
+    doctorId = await createDoctor('olivia@test.example', 'Dr. Olivia Brown');
   });
 
   afterAll(async () => {
@@ -238,6 +249,58 @@ describe('Appointments (e2e)', () => {
       status: 'booked',
     }).all();
     expect(rows).toHaveLength(times.length);
+  });
+
+  describe('one client and several doctors', () => {
+    it('does not let a client see two doctors at the same time', async () => {
+      const jamesId = await createDoctor(
+        'james@test.example',
+        'Dr. James Wilson',
+      );
+      const startsAt = await startAt('09:00');
+      await book(anna, startsAt).expect(201);
+
+      const second = await book(anna, startsAt, consultationId, jamesId).expect(
+        409,
+      );
+      expect(second.body.message).toBe(
+        'You already have an appointment at this time',
+      );
+
+      await book(ben, startsAt, consultationId, jamesId).expect(201);
+    });
+
+    it('lets a client go from one doctor straight to another', async () => {
+      const jamesId = await createDoctor(
+        'james@test.example',
+        'Dr. James Wilson',
+      );
+      await book(anna, await startAt('09:00')).expect(201);
+      await book(anna, await startAt('09:30'), consultationId, jamesId).expect(
+        201,
+      );
+    });
+
+    it('books only one of 5 simultaneous requests to 5 doctors', async () => {
+      const doctorIds = [doctorId];
+      for (let index = 1; index < 5; index++) {
+        doctorIds.push(
+          await createDoctor(`doctor${index}@test.example`, `Dr. ${index}`),
+        );
+      }
+
+      for (const time of ['09:00', '09:30', '10:00', '10:30']) {
+        const startsAt = await startAt(time);
+        const responses = await Promise.all(
+          doctorIds.map((id) => book(anna, startsAt, consultationId, id)),
+        );
+        const statuses = responses
+          .map((response) => response.status)
+          .sort((first, second) => first - second);
+
+        expect(statuses).toEqual([201, 409, 409, 409, 409]);
+      }
+    });
   });
 
   it('shows each client only their own appointments', async () => {

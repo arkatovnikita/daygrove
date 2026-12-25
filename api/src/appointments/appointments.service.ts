@@ -10,12 +10,17 @@ import {
   clinicTimeOf,
   toUtcString,
 } from '../availability/slots.js';
-import { isExclusionViolation } from '../prisma/database-errors.js';
+import {
+  isExclusionViolation,
+  violatedConstraint,
+} from '../prisma/database-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AppointmentDto } from './appointment.dto.js';
 import { CreateAppointmentDto } from './create-appointment.dto.js';
 
-const BOOKING_LOCK = 1;
+const DOCTOR_BOOKING_LOCK = 1;
+const CLIENT_BOOKING_LOCK = 2;
+const CLIENT_OVERLAP_CONSTRAINT = 'appointments_client_no_overlap';
 
 @Injectable()
 export class AppointmentsService {
@@ -50,12 +55,17 @@ export class AppointmentsService {
     let appointmentId: number;
     try {
       appointmentId = await this.prisma.db.transaction(async (tx) => {
-        await tx.query(
-          tx.raw
-            .sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(${BOOKING_LOCK}, ${doctorId})`
-            .returnsRow({ locked: 'pg/int4@1' })
-            .build(),
-        );
+        for (const [lock, id] of [
+          [DOCTOR_BOOKING_LOCK, doctorId],
+          [CLIENT_BOOKING_LOCK, clientId],
+        ]) {
+          await tx.query(
+            tx.raw
+              .sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(${lock}, ${id})`
+              .returnsRow({ locked: 'pg/int4@1' })
+              .build(),
+          );
+        }
 
         const appointment = await tx.orm.public.Appointment.create({
           clientId,
@@ -68,7 +78,11 @@ export class AppointmentsService {
       });
     } catch (error) {
       if (isExclusionViolation(error)) {
-        throw new ConflictException('This time has just been taken');
+        throw new ConflictException(
+          violatedConstraint(error) === CLIENT_OVERLAP_CONSTRAINT
+            ? 'You already have an appointment at this time'
+            : 'This time has just been taken',
+        );
       }
       throw error;
     }

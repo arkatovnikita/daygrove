@@ -22,3 +22,15 @@ export function isForeignKeyViolation(error: unknown): boolean {
 export function isExclusionViolation(error: unknown): boolean {
   return hasSqlState(error, EXCLUSION_VIOLATION);
 }
+
+export function violatedConstraint(error: unknown): string | undefined {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'constraint' in error &&
+    typeof error.constraint === 'string'
+  ) {
+    return error.constraint;
+  }
+  return undefined;
+}

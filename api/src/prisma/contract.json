@@ -913,6 +913,15 @@
                 },
                 {
                   "columns": [
+                    "client_id",
+                    "starts_at"
+                  ],
+                  "name": "appointments_client_id_starts_at_idx_0c9066d7",
+                  "prefix": "appointments_client_id_starts_at_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "doctor_id"
                   ],
                   "name": "appointments_doctor_id_idx_273f20d1",
@@ -1394,7 +1403,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "242764c002665106a6ac301e26d71f006bf8be648a676a93afcf4ca05aa811ab"
+    "storageHash": "c428958148d4877e6def7c64921ea05b4a62e8cf422fce0dd18a0982c5f8ee5f"
   },
   "execution": {
     "executionHash": "8683e790d53098c6f2b51c84bf33aae1dd5381ee34ec57ad3951ed455fa01e46",

@@ -105,7 +105,7 @@ model Appointment {
   status    AppointmentStatus @default(booked)
   createdAt DateTime          @default(now()) @map("created_at")
 
-  @@index([clientId])
+  @@index([clientId, startsAt])
   @@check(expression: sql`starts_at < ends_at`, name: "appointments_start_before_end")
   @@map("appointments")
 }

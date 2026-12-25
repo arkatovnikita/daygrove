@@ -32,7 +32,10 @@ export class AppointmentsController {
     description: 'Invalid data or a time that is not offered',
   })
   @ApiNotFoundResponse({ description: 'Doctor or service not found' })
-  @ApiConflictResponse({ description: 'This time has just been taken' })
+  @ApiConflictResponse({
+    description:
+      'The doctor is busy at this time, or the client already has an appointment then',
+  })
   book(
     @CurrentUser() user: AuthUser,
     @Body() createAppointmentDto: CreateAppointmentDto,
