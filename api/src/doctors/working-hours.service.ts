@@ -1,5 +1,12 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
+import { fitsWorkingHours } from '../availability/fits-working-hours.js';
+import { Clock } from '../clock/clock.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { lockDoctorSchedule } from '../prisma/schedule-locks.js';
 import { DoctorsService } from './doctors.service.js';
 import { findScheduleProblem } from './schedule-problems.js';
 import { SetWorkingHoursDto } from './set-working-hours.dto.js';
@@ -9,6 +16,7 @@ import { WorkingIntervalDto } from './working-interval.dto.js';
 export class WorkingHoursService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly clock: Clock,
     private readonly doctorsService: DoctorsService,
   ) {}
 
@@ -40,6 +48,29 @@ export class WorkingHoursService {
     await this.doctorsService.ensureExists(doctorId);
 
     await this.prisma.db.transaction(async (tx) => {
+      await lockDoctorSchedule(tx, doctorId);
+
+      const now = this.clock.nowAsDate();
+      const upcoming = await tx.orm.public.Appointment.where({
+        doctorId,
+        status: 'booked',
+      })
+        .where((appointment) => appointment.startsAt.gt(now))
+        .all();
+      const outside = upcoming.filter(
+        (appointment) =>
+          !fitsWorkingHours(
+            appointment.startsAt,
+            appointment.endsAt,
+            setWorkingHoursDto.intervals,
+          ),
+      ).length;
+      if (outside > 0) {
+        throw new ConflictException(
+          `${outside} ${outside === 1 ? 'appointment' : 'appointments'} would fall outside the new working hours`,
+        );
+      }
+
       await tx.orm.public.WorkingHours.where({ doctorId }).deleteAll();
 
       for (const interval of setWorkingHoursDto.intervals) {

@@ -1,11 +1,15 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { clinicDateOf, clinicDayBounds } from '../availability/slots.js';
+import { Clock } from '../clock/clock.js';
+import { datesFromTo, isRealCalendarDate } from '../common/calendar-date.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { lockDoctorSchedule } from '../prisma/schedule-locks.js';
 import { AddDaysOffDto } from './add-days-off.dto.js';
-import { datesFromTo, isRealCalendarDate } from './calendar-date.js';
 import { DayOffDto } from './day-off.dto.js';
 import { DoctorsService } from './doctors.service.js';
 
@@ -15,6 +19,7 @@ const MAX_DAYS_AT_ONCE = 60;
 export class DaysOffService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly clock: Clock,
     private readonly doctorsService: DoctorsService,
   ) {}
 
@@ -41,6 +46,9 @@ export class DaysOffService {
     if (from > to) {
       throw new BadRequestException('from must not be later than to');
     }
+    if (from < clinicDateOf(this.clock.now())) {
+      throw new BadRequestException('Days off cannot be in the past');
+    }
 
     const dates = datesFromTo(from, to);
     if (dates.length > MAX_DAYS_AT_ONCE) {
@@ -52,6 +60,25 @@ export class DaysOffService {
     await this.doctorsService.ensureExists(doctorId);
 
     await this.prisma.db.transaction(async (tx) => {
+      await lockDoctorSchedule(tx, doctorId);
+
+      const { booked } = await tx.orm.public.Appointment.where({
+        doctorId,
+        status: 'booked',
+      })
+        .where((appointment) =>
+          appointment.startsAt.lt(clinicDayBounds(to).end),
+        )
+        .where((appointment) =>
+          appointment.endsAt.gt(clinicDayBounds(from).start),
+        )
+        .aggregate((aggregate) => ({ booked: aggregate.count() }));
+      if (booked > 0) {
+        throw new ConflictException(
+          `The doctor has ${booked} ${booked === 1 ? 'appointment' : 'appointments'} on these days`,
+        );
+      }
+
       const existingDaysOff = await tx.orm.public.DayOff.where({ doctorId })
         .where((dayOff) => dayOff.date.in(dates))
         .all();

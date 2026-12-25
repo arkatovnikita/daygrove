@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -39,6 +40,9 @@ export class WorkingHoursController {
   })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
   @ApiForbiddenResponse({ description: 'Only an admin can change schedules' })
+  @ApiConflictResponse({
+    description: 'Booked appointments would fall outside the new hours',
+  })
   @ApiNotFoundResponse({ description: 'Doctor not found' })
   setForDoctor(
     @Param('id', ParseIdPipe) doctorId: number,

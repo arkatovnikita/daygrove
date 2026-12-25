@@ -1,12 +1,16 @@
 import { datesFromTo, isRealCalendarDate } from './calendar-date.js';
 
 describe('isRealCalendarDate', () => {
-  it.each(['2026-12-31', '2027-01-01', '2028-02-29'])('accepts %s', (date) => {
-    expect(isRealCalendarDate(date)).toBe(true);
-  });
+  it.each(['2026-12-31', '2027-01-01', '2028-02-29', '2000-02-29'])(
+    'accepts %s',
+    (date) => {
+      expect(isRealCalendarDate(date)).toBe(true);
+    },
+  );
 
   it.each([
     '2027-02-29',
+    '2100-02-29',
     '2027-02-30',
     '2026-13-01',
     '2026-00-10',
@@ -27,6 +31,18 @@ describe('datesFromTo', () => {
       '2026-12-31',
       '2027-01-01',
       '2027-01-02',
+    ]);
+  });
+
+  it('includes 29 February only in a leap year', () => {
+    expect(datesFromTo('2028-02-28', '2028-03-01')).toEqual([
+      '2028-02-28',
+      '2028-02-29',
+      '2028-03-01',
+    ]);
+    expect(datesFromTo('2027-02-28', '2027-03-01')).toEqual([
+      '2027-02-28',
+      '2027-03-01',
     ]);
   });
 

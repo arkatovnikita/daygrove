@@ -11,6 +11,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
@@ -45,10 +46,15 @@ export class DaysOffController {
   @Post()
   @ApiBearerAuth()
   @ApiCreatedResponse({ type: DayOffDto, isArray: true })
-  @ApiBadRequestResponse({ description: 'Invalid dates or too many days' })
+  @ApiBadRequestResponse({
+    description: 'Invalid dates, too many days or a day in the past',
+  })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
   @ApiForbiddenResponse({ description: 'Only an admin can add days off' })
   @ApiNotFoundResponse({ description: 'Doctor not found' })
+  @ApiConflictResponse({
+    description: 'The doctor has booked appointments on these days',
+  })
   addForDoctor(
     @Param('id', ParseIdPipe) doctorId: number,
     @Body() addDaysOffDto: AddDaysOffDto,
