@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -12,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
+import { ParseIdPipe } from '../common/parse-id.pipe.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { AppointmentDto } from './appointment.dto.js';
 import { AppointmentsService } from './appointments.service.js';
@@ -41,6 +50,24 @@ export class AppointmentsController {
     @Body() createAppointmentDto: CreateAppointmentDto,
   ): Promise<AppointmentDto> {
     return this.appointmentsService.book(user.id, createAppointmentDto);
+  }
+
+  @Roles('client')
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: AppointmentDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid id or the appointment has already started',
+  })
+  @ApiNotFoundResponse({
+    description: 'No appointment with this id belongs to the client',
+  })
+  @ApiConflictResponse({ description: 'The appointment is already cancelled' })
+  cancel(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseIdPipe) appointmentId: number,
+  ): Promise<AppointmentDto> {
+    return this.appointmentsService.cancel(user.id, appointmentId);
   }
 
   @Roles('client')

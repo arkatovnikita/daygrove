@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { Temporal } from 'temporal-polyfill';
 import { AvailabilityService } from '../availability/availability.service.js';
@@ -97,6 +98,34 @@ export class AppointmentsService {
     } catch {
       throw new BadRequestException('startsAt must exist in the calendar');
     }
+  }
+
+  async cancel(
+    clientId: number,
+    appointmentId: number,
+  ): Promise<AppointmentDto> {
+    const now = new Date();
+    const cancelledCount = await this.prisma.db.orm.public.Appointment.where({
+      id: appointmentId,
+      clientId,
+      status: 'booked',
+    })
+      .where((appointment) => appointment.startsAt.gt(now))
+      .updateAndCount({ status: 'cancelled' });
+
+    const [appointment] = await this.findForClient(clientId, appointmentId);
+    if (appointment === undefined) {
+      throw new NotFoundException('Appointment not found');
+    }
+    if (cancelledCount === 1) {
+      return appointment;
+    }
+    if (appointment.status === 'cancelled') {
+      throw new ConflictException('This appointment is already cancelled');
+    }
+    throw new BadRequestException(
+      'An appointment that has started cannot be cancelled',
+    );
   }
 
   findMine(clientId: number): Promise<AppointmentDto[]> {

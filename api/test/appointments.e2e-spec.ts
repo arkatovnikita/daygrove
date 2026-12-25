@@ -303,6 +303,97 @@ describe('Appointments (e2e)', () => {
     });
   });
 
+  describe('POST /appointments/:id/cancel', () => {
+    const cancel = (user: TestUser, id: number | string) =>
+      request(app.getHttpServer())
+        .post(`/appointments/${id}/cancel`)
+        .set(bearer(user));
+
+    it('cancels and keeps the appointment in the history', async () => {
+      const booked = await book(anna, await startAt('09:00')).expect(201);
+
+      const cancelled = await cancel(anna, booked.body.id).expect(200);
+      expect(cancelled.body).toEqual({ ...booked.body, status: 'cancelled' });
+
+      const mine = await request(app.getHttpServer())
+        .get('/appointments/me')
+        .set(bearer(anna))
+        .expect(200);
+      expect(mine.body).toEqual([cancelled.body]);
+    });
+
+    it('frees the time for another client', async () => {
+      const startsAt = await startAt('09:00');
+      const booked = await book(anna, startsAt).expect(201);
+      await cancel(anna, booked.body.id).expect(200);
+
+      const times = (await freeSlots()).map((slot) => slot.time);
+      expect(times).toContain('09:00');
+      expect(times).toContain('09:15');
+
+      await book(ben, startsAt).expect(201);
+    });
+
+    it('lets the same client book that time again', async () => {
+      const startsAt = await startAt('09:00');
+      const booked = await book(anna, startsAt).expect(201);
+      await cancel(anna, booked.body.id).expect(200);
+
+      await book(anna, startsAt).expect(201);
+    });
+
+    it('answers 409 the second time', async () => {
+      const booked = await book(anna, await startAt('09:00')).expect(201);
+      await cancel(anna, booked.body.id).expect(200);
+
+      const again = await cancel(anna, booked.body.id).expect(409);
+      expect(again.body.message).toBe('This appointment is already cancelled');
+    });
+
+    it('cancels only once when two requests arrive together', async () => {
+      const booked = await book(anna, await startAt('09:00')).expect(201);
+
+      const responses = await Promise.all([
+        cancel(anna, booked.body.id),
+        cancel(anna, booked.body.id),
+      ]);
+      const statuses = responses
+        .map((response) => response.status)
+        .sort((first, second) => first - second);
+
+      expect(statuses).toEqual([200, 409]);
+    });
+
+    it('hides appointments of other clients', async () => {
+      const booked = await book(anna, await startAt('09:00')).expect(201);
+
+      await cancel(ben, booked.body.id).expect(404);
+      await cancel(anna, 999).expect(404);
+      await cancel(anna, 'abc').expect(400);
+    });
+
+    it('refuses an appointment that has already started', async () => {
+      const past = await db.orm.public.Appointment.create({
+        clientId: anna.id,
+        doctorId,
+        serviceId: consultationId,
+        startsAt: new Date(Date.now() - 60 * 60 * 1000),
+        endsAt: new Date(Date.now() - 30 * 60 * 1000),
+      });
+
+      await cancel(anna, past.id).expect(400);
+    });
+
+    it('is only for clients', async () => {
+      const booked = await book(anna, await startAt('09:00')).expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/appointments/${booked.body.id}/cancel`)
+        .expect(401);
+      await cancel(admin, booked.body.id).expect(403);
+    });
+  });
+
   it('shows each client only their own appointments', async () => {
     await book(anna, await startAt('09:00')).expect(201);
 
