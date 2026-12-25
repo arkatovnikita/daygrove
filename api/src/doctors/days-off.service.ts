@@ -4,7 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { clinicDayBounds } from '../availability/slots.js';
+import { clinicDateOf, clinicDayBounds } from '../availability/slots.js';
+import { Clock } from '../clock/clock.js';
 import { datesFromTo, isRealCalendarDate } from '../common/calendar-date.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { lockDoctorSchedule } from '../prisma/schedule-locks.js';
@@ -18,6 +19,7 @@ const MAX_DAYS_AT_ONCE = 60;
 export class DaysOffService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly clock: Clock,
     private readonly doctorsService: DoctorsService,
   ) {}
 
@@ -43,6 +45,9 @@ export class DaysOffService {
     }
     if (from > to) {
       throw new BadRequestException('from must not be later than to');
+    }
+    if (from < clinicDateOf(this.clock.now())) {
+      throw new BadRequestException('Days off cannot be in the past');
     }
 
     const dates = datesFromTo(from, to);

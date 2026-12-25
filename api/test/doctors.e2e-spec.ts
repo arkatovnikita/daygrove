@@ -7,6 +7,7 @@ import {
   createTestApp,
   createUser,
   resetDatabase,
+  testClock,
   TestUser,
 } from './helpers.js';
 
@@ -30,6 +31,7 @@ describe('Doctors (e2e)', () => {
   });
 
   beforeEach(async () => {
+    testClock.unfreeze();
     await resetDatabase();
     admin = await createUser(app, 'admin');
     client = await createUser(app, 'client');
@@ -196,6 +198,10 @@ describe('Doctors (e2e)', () => {
         .set(bearer(admin))
         .send(body);
 
+    beforeEach(() => {
+      testClock.freezeAt('2027-01-05T12:00:00Z');
+    });
+
     it('adds a range without repeating days that already exist', async () => {
       await addDaysOff({ from: '2027-01-10', to: '2027-01-12' }).expect(201);
       const response = await addDaysOff({
@@ -212,23 +218,57 @@ describe('Doctors (e2e)', () => {
     });
 
     it.each([
-      ['a day that does not exist', { from: '2027-02-30' }],
-      ['an end before the start', { from: '2027-01-20', to: '2027-01-10' }],
-      ['more than 60 days', { from: '2027-01-01', to: '2027-12-31' }],
-    ])('rejects %s', async (_case, body) => {
-      await addDaysOff(body).expect(400);
+      [
+        'a day that does not exist',
+        { from: '2027-02-30' },
+        'Dates must exist in the calendar',
+      ],
+      [
+        'an end before the start',
+        { from: '2027-01-20', to: '2027-01-10' },
+        'from must not be later than to',
+      ],
+      [
+        'more than 60 days',
+        { from: '2027-01-06', to: '2027-12-31' },
+        'At most 60 days can be added at once',
+      ],
+      [
+        'a day before today',
+        { from: '2027-01-04' },
+        'Days off cannot be in the past',
+      ],
+      [
+        'a range that starts before today',
+        { from: '2027-01-04', to: '2027-01-06' },
+        'Days off cannot be in the past',
+      ],
+    ])('rejects %s', async (_case, body, message) => {
+      const response = await addDaysOff(body).expect(400);
+      expect(response.body.message).toBe(message);
+    });
+
+    it('accepts today', async () => {
+      await addDaysOff({ from: '2027-01-05' }).expect(201);
+    });
+
+    it('decides what today is by the London date', async () => {
+      testClock.freezeAt('2027-06-30T23:30:00Z');
+
+      await addDaysOff({ from: '2027-06-30' }).expect(400);
+      await addDaysOff({ from: '2027-07-01' }).expect(201);
     });
 
     it('removes a day off once', async () => {
-      await addDaysOff({ from: '2026-12-31' }).expect(201);
+      await addDaysOff({ from: '2027-01-08' }).expect(201);
 
       await request(app.getHttpServer())
-        .delete(`/doctors/${doctorId}/days-off/2026-12-31`)
+        .delete(`/doctors/${doctorId}/days-off/2027-01-08`)
         .set(bearer(admin))
         .expect(204);
 
       await request(app.getHttpServer())
-        .delete(`/doctors/${doctorId}/days-off/2026-12-31`)
+        .delete(`/doctors/${doctorId}/days-off/2027-01-08`)
         .set(bearer(admin))
         .expect(404);
     });
