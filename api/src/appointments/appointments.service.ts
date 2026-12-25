@@ -7,6 +7,7 @@ import {
 import { Temporal } from 'temporal-polyfill';
 import type { AuthUser } from '../auth/auth-user.js';
 import { AvailabilityService } from '../availability/availability.service.js';
+import { fitsWorkingHours } from '../availability/fits-working-hours.js';
 import { clinicDateOf } from '../availability/slots.js';
 import {
   isExclusionViolation,
@@ -64,7 +65,17 @@ export class AppointmentsService {
           doctorId,
           date: clinicDateOf(startsAt),
         });
-        if (dayOff !== null) {
+        const workingHours = await tx.orm.public.WorkingHours.where({
+          doctorId,
+        }).all();
+        if (
+          dayOff !== null ||
+          !fitsWorkingHours(
+            new Date(slot.startsAt),
+            new Date(slot.endsAt),
+            workingHours,
+          )
+        ) {
           throw new BadRequestException('This time is not offered for booking');
         }
 

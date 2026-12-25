@@ -701,6 +701,105 @@ describe('Appointments (e2e)', () => {
     });
   });
 
+  describe('working hours over booked appointments', () => {
+    const everyDay = (startTime: string, endTime: string) =>
+      [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+        weekday,
+        startTime,
+        endTime,
+      }));
+
+    const setHours = (intervals: ReturnType<typeof everyDay>) =>
+      request(app.getHttpServer())
+        .put(`/doctors/${doctorId}/working-hours`)
+        .set(bearer(admin))
+        .send({ intervals });
+
+    const withoutWeekdayOf = (date: string) => {
+      const weekday = Temporal.PlainDate.from(date).dayOfWeek;
+      return everyDay('09:00', '11:00').filter(
+        (interval) => interval.weekday !== weekday,
+      );
+    };
+
+    const day = (days: number) =>
+      Temporal.PlainDate.from(futureDate).add({ days }).toString();
+
+    it('refuses hours that leave a booking outside', async () => {
+      await book(anna, await startAt('09:00')).expect(201);
+
+      const response = await setHours(everyDay('10:00', '11:00')).expect(409);
+      expect(response.body.message).toBe(
+        '1 appointment would fall outside the new working hours',
+      );
+
+      const hours = await request(app.getHttpServer())
+        .get(`/doctors/${doctorId}/working-hours`)
+        .expect(200);
+      expect(hours.body).toHaveLength(7);
+      expect(hours.body[0]).toMatchObject({
+        startTime: '09:00',
+        endTime: '11:00',
+      });
+    });
+
+    it('refuses hours that drop the whole day of a booking', async () => {
+      await book(anna, await startAt('09:00')).expect(201);
+      await book(ben, clinicInstant(day(1), '10:00')).expect(201);
+
+      const response = await setHours([]).expect(409);
+      expect(response.body.message).toBe(
+        '2 appointments would fall outside the new working hours',
+      );
+      await setHours(withoutWeekdayOf(futureDate)).expect(409);
+    });
+
+    it('allows hours that still hold the whole visit', async () => {
+      await book(anna, await startAt('09:00')).expect(201);
+
+      await setHours(everyDay('09:00', '09:30')).expect(200);
+      await setHours(everyDay('09:15', '11:00')).expect(409);
+    });
+
+    it('ignores cancelled and past bookings', async () => {
+      const booked = await book(anna, await startAt('09:00')).expect(201);
+      await request(app.getHttpServer())
+        .post(`/appointments/${booked.body.id}/cancel`)
+        .set(bearer(anna))
+        .expect(200);
+      await db.orm.public.Appointment.create({
+        clientId: ben.id,
+        doctorId,
+        serviceId: consultationId,
+        startsAt: new Date(Date.now() - 60 * 60 * 1000),
+        endsAt: new Date(Date.now() - 30 * 60 * 1000),
+      });
+
+      await setHours([]).expect(200);
+    });
+
+    it('never keeps a booking outside the hours when both arrive together', async () => {
+      const clients = await Promise.all(
+        [1, 2, 3, 4, 5].map((index) =>
+          createUser(app, 'client', `racer${index}@test.example`),
+        ),
+      );
+
+      for (const [index, client] of clients.entries()) {
+        await setHours(everyDay('09:00', '11:00')).expect(200);
+        const date = day(index);
+        const [hours, booking] = await Promise.all([
+          setHours(withoutWeekdayOf(date)),
+          book(client, clinicInstant(date, '09:00')),
+        ]);
+
+        expect(['200/400', '409/201']).toContain(
+          `${hours.status}/${booking.status}`,
+        );
+      }
+    });
+  });
+
   it('shows each client only their own appointments', async () => {
     await book(anna, await startAt('09:00')).expect(201);
 
