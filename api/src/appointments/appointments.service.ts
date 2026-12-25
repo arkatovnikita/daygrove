@@ -6,11 +6,7 @@ import {
 } from '@nestjs/common';
 import { Temporal } from 'temporal-polyfill';
 import { AvailabilityService } from '../availability/availability.service.js';
-import {
-  clinicDateOf,
-  clinicTimeOf,
-  toUtcString,
-} from '../availability/slots.js';
+import { clinicDateOf } from '../availability/slots.js';
 import {
   isExclusionViolation,
   violatedConstraint,
@@ -20,6 +16,7 @@ import {
   lockClientSchedule,
   lockDoctorSchedule,
 } from '../prisma/schedule-locks.js';
+import { toAppointmentDto } from './appointment-mapper.js';
 import { AppointmentDto } from './appointment.dto.js';
 import { CreateAppointmentDto } from './create-appointment.dto.js';
 
@@ -165,27 +162,6 @@ export class AppointmentsService {
       .orderBy((appointment) => appointment.startsAt.asc())
       .all();
 
-    return appointments.map((appointment) => {
-      if (appointment.doctor?.user == null || appointment.service === null) {
-        throw new Error(`Appointment ${appointment.id} has broken links`);
-      }
-
-      const startsAt = Temporal.Instant.fromEpochMilliseconds(
-        appointment.startsAt.getTime(),
-      );
-
-      return {
-        id: appointment.id,
-        doctorId: appointment.doctorId,
-        doctorName: appointment.doctor.user.name,
-        serviceId: appointment.serviceId,
-        serviceName: appointment.service.name,
-        startsAt: toUtcString(appointment.startsAt),
-        endsAt: toUtcString(appointment.endsAt),
-        date: clinicDateOf(startsAt),
-        time: clinicTimeOf(startsAt),
-        status: appointment.status,
-      };
-    });
+    return appointments.map(toAppointmentDto);
   }
 }

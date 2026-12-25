@@ -567,6 +567,91 @@ describe('Appointments (e2e)', () => {
     });
   });
 
+  describe('GET /doctors/:id/appointments', () => {
+    const list = (
+      user: TestUser,
+      query: Record<string, string>,
+      id: number | string = doctorId,
+    ) =>
+      request(app.getHttpServer())
+        .get(`/doctors/${id}/appointments`)
+        .set(bearer(user))
+        .query(query);
+
+    const day = (days: number) =>
+      Temporal.PlainDate.from(futureDate).add({ days }).toString();
+
+    it('shows the doctor appointments in the period to an admin', async () => {
+      const jamesId = await createDoctor(
+        'james@test.example',
+        'Dr. James Wilson',
+      );
+      const later = await book(anna, clinicInstant(day(1), '10:00')).expect(
+        201,
+      );
+      const earlier = await book(ben, await startAt('09:00')).expect(201);
+      await request(app.getHttpServer())
+        .post(`/appointments/${earlier.body.id}/cancel`)
+        .set(bearer(ben))
+        .expect(200);
+      await book(anna, clinicInstant(day(5), '09:00')).expect(201);
+      await book(
+        ben,
+        clinicInstant(day(1), '09:00'),
+        consultationId,
+        jamesId,
+      ).expect(201);
+
+      const response = await list(admin, {
+        from: futureDate,
+        to: day(1),
+      }).expect(200);
+
+      expect(response.body).toEqual([
+        {
+          ...earlier.body,
+          status: 'cancelled',
+          clientId: ben.id,
+          clientName: 'Test client',
+          clientEmail: 'ben@test.example',
+        },
+        {
+          ...later.body,
+          clientId: anna.id,
+          clientName: 'Test client',
+          clientEmail: 'anna@test.example',
+        },
+      ]);
+    });
+
+    it('is empty when the doctor has nothing booked', async () => {
+      await list(admin, { from: futureDate, to: futureDate }).expect(200, []);
+    });
+
+    it('is only for admins', async () => {
+      const query = { from: futureDate, to: futureDate };
+
+      await request(app.getHttpServer())
+        .get(`/doctors/${doctorId}/appointments`)
+        .query(query)
+        .expect(401);
+      await list(anna, query).expect(403);
+    });
+
+    it.each([
+      ['a missing end', { from: '2027-01-18' }],
+      ['an end before the start', { from: '2027-01-20', to: '2027-01-18' }],
+      ['a day that does not exist', { from: '2027-02-30', to: '2027-03-01' }],
+      ['more than 60 days', { from: '2027-01-01', to: '2027-03-02' }],
+    ])('rejects %s', async (_case, query) => {
+      await list(admin, query).expect(400);
+    });
+
+    it('answers 404 for a doctor that does not exist', async () => {
+      await list(admin, { from: futureDate, to: futureDate }, 999).expect(404);
+    });
+  });
+
   it('shows each client only their own appointments', async () => {
     await book(anna, await startAt('09:00')).expect(201);
 
