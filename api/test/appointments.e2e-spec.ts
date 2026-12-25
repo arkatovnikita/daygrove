@@ -385,13 +385,62 @@ describe('Appointments (e2e)', () => {
       await cancel(anna, past.id).expect(400);
     });
 
-    it('is only for clients', async () => {
+    it('is closed to guests and doctors', async () => {
       const booked = await book(anna, await startAt('09:00')).expect(201);
+      const doctor = await createUser(app, 'doctor', 'doc@test.example');
 
       await request(app.getHttpServer())
         .post(`/appointments/${booked.body.id}/cancel`)
         .expect(401);
-      await cancel(admin, booked.body.id).expect(403);
+      await cancel(doctor, booked.body.id).expect(403);
+    });
+
+    describe('by an admin', () => {
+      it('cancels any client appointment', async () => {
+        const booked = await book(anna, await startAt('09:00')).expect(201);
+
+        const cancelled = await cancel(admin, booked.body.id).expect(200);
+        expect(cancelled.body).toEqual({
+          ...booked.body,
+          status: 'cancelled',
+        });
+
+        const annas = await request(app.getHttpServer())
+          .get('/appointments/me')
+          .set(bearer(anna))
+          .expect(200);
+        expect(annas.body).toEqual([cancelled.body]);
+      });
+
+      it('frees the day for a day off that was refused', async () => {
+        const booked = await book(anna, await startAt('09:00')).expect(201);
+        const dayOff = () =>
+          request(app.getHttpServer())
+            .post(`/doctors/${doctorId}/days-off`)
+            .set(bearer(admin))
+            .send({ from: futureDate });
+
+        await dayOff().expect(409);
+        await cancel(admin, booked.body.id).expect(200);
+        await dayOff().expect(201);
+      });
+
+      it('follows the same rules as a client', async () => {
+        const booked = await book(anna, await startAt('09:00')).expect(201);
+        await cancel(admin, booked.body.id).expect(200);
+        await cancel(admin, booked.body.id).expect(409);
+
+        const past = await db.orm.public.Appointment.create({
+          clientId: anna.id,
+          doctorId,
+          serviceId: consultationId,
+          startsAt: new Date(Date.now() - 60 * 60 * 1000),
+          endsAt: new Date(Date.now() - 30 * 60 * 1000),
+        });
+        await cancel(admin, past.id).expect(400);
+
+        await cancel(admin, 999).expect(404);
+      });
     });
   });
 

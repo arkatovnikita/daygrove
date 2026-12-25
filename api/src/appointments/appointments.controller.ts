@@ -52,22 +52,23 @@ export class AppointmentsController {
     return this.appointmentsService.book(user.id, createAppointmentDto);
   }
 
-  @Roles('client')
+  @Roles('client', 'admin')
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AppointmentDto })
+  @ApiForbiddenResponse({ description: 'Only a client or an admin can cancel' })
   @ApiBadRequestResponse({
     description: 'Invalid id or the appointment has already started',
   })
   @ApiNotFoundResponse({
-    description: 'No appointment with this id belongs to the client',
+    description: 'Appointment not found; a client sees only their own',
   })
   @ApiConflictResponse({ description: 'The appointment is already cancelled' })
   cancel(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseIdPipe) appointmentId: number,
   ): Promise<AppointmentDto> {
-    return this.appointmentsService.cancel(user.id, appointmentId);
+    return this.appointmentsService.cancel(user, appointmentId);
   }
 
   @Roles('client')

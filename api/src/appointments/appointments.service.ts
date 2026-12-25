@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Temporal } from 'temporal-polyfill';
+import type { AuthUser } from '../auth/auth-user.js';
 import { AvailabilityService } from '../availability/availability.service.js';
 import { clinicDateOf } from '../availability/slots.js';
 import {
@@ -100,7 +101,7 @@ export class AppointmentsService {
       throw error;
     }
 
-    const [booked] = await this.findForClient(clientId, appointmentId);
+    const [booked] = await this.findAppointments({ id: appointmentId });
     return booked;
   }
 
@@ -112,20 +113,21 @@ export class AppointmentsService {
     }
   }
 
-  async cancel(
-    clientId: number,
-    appointmentId: number,
-  ): Promise<AppointmentDto> {
+  async cancel(user: AuthUser, appointmentId: number): Promise<AppointmentDto> {
+    const visibleTo = user.role === 'admin' ? {} : { clientId: user.id };
     const now = new Date();
     const cancelledCount = await this.prisma.db.orm.public.Appointment.where({
       id: appointmentId,
-      clientId,
+      ...visibleTo,
       status: 'booked',
     })
       .where((appointment) => appointment.startsAt.gt(now))
       .updateAndCount({ status: 'cancelled' });
 
-    const [appointment] = await this.findForClient(clientId, appointmentId);
+    const [appointment] = await this.findAppointments({
+      id: appointmentId,
+      ...visibleTo,
+    });
     if (appointment === undefined) {
       throw new NotFoundException('Appointment not found');
     }
@@ -141,20 +143,16 @@ export class AppointmentsService {
   }
 
   findMine(clientId: number): Promise<AppointmentDto[]> {
-    return this.findForClient(clientId);
+    return this.findAppointments({ clientId });
   }
 
-  private async findForClient(
-    clientId: number,
-    appointmentId?: number,
-  ): Promise<AppointmentDto[]> {
-    const appointments = await this.prisma.db.orm.public.Appointment.where({
-      clientId,
-    })
-      .with(
-        (query) =>
-          appointmentId !== undefined && query.where({ id: appointmentId }),
-      )
+  private async findAppointments(filter: {
+    id?: number;
+    clientId?: number;
+  }): Promise<AppointmentDto[]> {
+    const appointments = await this.prisma.db.orm.public.Appointment.where(
+      filter,
+    )
       .include('doctor', (doctor) =>
         doctor.include('user', (user) => user.select('name')),
       )
