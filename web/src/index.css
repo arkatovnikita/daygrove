@@ -3,6 +3,9 @@
   --color-muted: #5c6b67;
   --color-accent: #2f6f5e;
   --color-background: #f7f9f8;
+  --color-surface: #ffffff;
+  --color-border: #dfe6e3;
+  --color-error: #b3261e;
 
   font-family:
     system-ui,

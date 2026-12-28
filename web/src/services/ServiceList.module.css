@@ -1,0 +1,42 @@
+.title {
+  margin: 32px 0 12px;
+  font-size: 24px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-surface);
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto 96px;
+  gap: 16px;
+  align-items: baseline;
+  padding: 12px 16px;
+}
+
+.item + .item {
+  border-top: 1px solid var(--color-border);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.duration {
+  color: var(--color-muted);
+}
+
+.price {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  color: var(--color-error);
+}
