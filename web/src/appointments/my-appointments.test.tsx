@@ -79,8 +79,8 @@ describe('my appointments', () => {
 
     await screen.findByRole('region', { name: 'Upcoming' });
     expect(itemsIn('Upcoming')).toEqual([
-      'ConsultationDr. Olivia BrownTuesday, 29 December 2026 at 09:00 London time',
-      'Teeth whiteningDr. Olivia BrownTuesday, 5 January 2027 at 10:00 London time',
+      'ConsultationDr. Olivia BrownTuesday, 29 December 2026 at 09:00 London timeCancel visit',
+      'Teeth whiteningDr. Olivia BrownTuesday, 5 January 2027 at 10:00 London timeCancel visit',
     ]);
     expect(itemsIn('Past and cancelled')).toEqual([
       'Teeth cleaningCancelledDr. Olivia BrownSaturday, 2 January 2027 at 11:00 London time',

@@ -1,12 +1,15 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, Navigate } from 'react-router';
 import type { Appointment } from '../api/client.ts';
 import { withNext } from '../auth/safe-next.ts';
 import { useAuth } from '../auth/use-auth.ts';
 import { formatLongDay } from '../booking/clinic-date.ts';
+import { visitSummary } from '../booking/visit-summary.ts';
 import pages from '../pages/pages.module.css';
 import styles from './appointments.module.css';
 import { appointmentLabel, splitAppointments } from './split-appointments.ts';
+import { useCancelAppointment } from './use-cancel-appointment.ts';
 import { useMyAppointments } from './use-my-appointments.ts';
 
 export function MyAppointmentsPage() {
@@ -42,6 +45,13 @@ interface AppointmentListsProps {
 }
 
 function AppointmentLists({ query }: AppointmentListsProps) {
+  const cancel = useCancelAppointment();
+  const outcome = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    outcome.current?.focus();
+  }, [cancel.status]);
+
   if (query.isPending) {
     return <p role="status">Loading your appointments…</p>;
   }
@@ -61,10 +71,30 @@ function AppointmentLists({ query }: AppointmentListsProps) {
 
   return (
     <>
+      {cancel.isSuccess && (
+        <p ref={outcome} role="status" tabIndex={-1} className={styles.done}>
+          Visit cancelled: {visitSummary(cancel.data)}
+        </p>
+      )}
+      {cancel.isError && (
+        <p ref={outcome} role="alert" tabIndex={-1} className={styles.error}>
+          {cancel.error.message}
+        </p>
+      )}
       <AppointmentSection
         id="upcoming-title"
         title="Upcoming"
         appointments={upcoming}
+        action={(appointment) => (
+          <CancelVisit
+            appointment={appointment}
+            isBusy={cancel.isPending}
+            isCancelling={
+              cancel.isPending && cancel.variables === appointment.id
+            }
+            onCancel={cancel.mutate}
+          />
+        )}
         empty={
           <>
             You have no upcoming visits. <Link to="/book">Book a visit</Link>
@@ -86,6 +116,7 @@ interface AppointmentSectionProps {
   title: string;
   appointments: Appointment[];
   empty: ReactNode;
+  action?: (appointment: Appointment) => ReactNode;
 }
 
 function AppointmentSection({
@@ -93,6 +124,7 @@ function AppointmentSection({
   title,
   appointments,
   empty,
+  action,
 }: AppointmentSectionProps) {
   return (
     <section aria-labelledby={id} className={styles.section}>
@@ -104,7 +136,9 @@ function AppointmentSection({
       ) : (
         <ul className={styles.list}>
           {appointments.map((appointment) => (
-            <AppointmentItem key={appointment.id} appointment={appointment} />
+            <AppointmentItem key={appointment.id} appointment={appointment}>
+              {action?.(appointment)}
+            </AppointmentItem>
           ))}
         </ul>
       )}
@@ -112,7 +146,12 @@ function AppointmentSection({
   );
 }
 
-function AppointmentItem({ appointment }: { appointment: Appointment }) {
+interface AppointmentItemProps {
+  appointment: Appointment;
+  children?: ReactNode;
+}
+
+function AppointmentItem({ appointment, children }: AppointmentItemProps) {
   const label = appointmentLabel(appointment);
 
   return (
@@ -123,6 +162,80 @@ function AppointmentItem({ appointment }: { appointment: Appointment }) {
       <time dateTime={appointment.startsAt} className={styles.detail}>
         {formatLongDay(appointment.date)} at {appointment.time} London time
       </time>
+      {children}
     </li>
+  );
+}
+
+interface CancelVisitProps {
+  appointment: Appointment;
+  isBusy: boolean;
+  isCancelling: boolean;
+  onCancel: (appointmentId: number) => void;
+}
+
+function CancelVisit({
+  appointment,
+  isBusy,
+  isCancelling,
+  onCancel,
+}: CancelVisitProps) {
+  const [isConfirming, setIsConfirming] = useState(false);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const keepButton = useRef<HTMLButtonElement>(null);
+  const visit = `${appointment.serviceName} on ${formatLongDay(appointment.date)} at ${appointment.time}`;
+
+  function ask() {
+    flushSync(() => setIsConfirming(true));
+    keepButton.current?.focus();
+  }
+
+  function keep() {
+    flushSync(() => setIsConfirming(false));
+    cancelButton.current?.focus();
+  }
+
+  if (!isConfirming) {
+    return (
+      <div className={styles.actions}>
+        <button
+          ref={cancelButton}
+          type="button"
+          className={styles.secondary}
+          aria-label={`Cancel visit: ${visit}`}
+          disabled={isBusy}
+          onClick={ask}
+        >
+          Cancel visit
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="group"
+      aria-label={`Cancel ${visit}?`}
+      className={styles.actions}
+    >
+      <span>Cancel this visit?</span>
+      <button
+        type="button"
+        className={styles.danger}
+        disabled={isBusy}
+        onClick={() => onCancel(appointment.id)}
+      >
+        {isCancelling ? 'Cancelling…' : 'Yes, cancel'}
+      </button>
+      <button
+        ref={keepButton}
+        type="button"
+        className={styles.secondary}
+        disabled={isBusy}
+        onClick={keep}
+      >
+        Keep it
+      </button>
+    </div>
   );
 }
