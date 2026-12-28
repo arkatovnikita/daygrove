@@ -114,4 +114,32 @@ describe('logging in', () => {
     expect(await header().findByText('Anna Smith')).toBeTruthy();
     expect(router.state.location.pathname).toBe('/');
   });
+
+  it.each([
+    ['Client', 'client@daygrove.test', 'demo-client-password'],
+    ['Doctor', 'doctor@daygrove.test', 'demo-doctor-password'],
+    ['Admin', 'admin@daygrove.test', 'demo-admin-password'],
+  ])('logs in with one click as the demo %s', async (role, email, password) => {
+    const fetchMock = fakeApi({
+      'POST /api/auth/login': {
+        status: 200,
+        body: { accessToken: 'demo-token' },
+      },
+      'GET /api/auth/me': {
+        status: 200,
+        body: { ...anna, email, name: `Demo ${role}` },
+      },
+    });
+    renderRoute('/login');
+
+    fireEvent.click(await screen.findByRole('button', { name: role }));
+
+    expect(await header().findByText(`Demo ${role}`)).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/auth/login',
+      expect.objectContaining({
+        body: JSON.stringify({ email, password }),
+      }),
+    );
+  });
 });

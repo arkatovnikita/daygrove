@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router';
+import { demoAccounts } from '../auth/demo-accounts.ts';
 import { useAuth } from '../auth/use-auth.ts';
 import forms from '../forms/forms.module.css';
 import { TextField } from '../forms/TextField.tsx';
@@ -57,6 +58,33 @@ export function LoginPage() {
       <p className={forms.hint}>
         No account yet? <Link to="/register">Sign up</Link>
       </p>
+      <section aria-labelledby="demo-title" className={forms.demo}>
+        <h2 id="demo-title" className={forms.demoTitle}>
+          Try the demo
+        </h2>
+        <p className={forms.demoText}>
+          Log in with one click as a client, a doctor or the clinic admin. The
+          demo accounts are shared by everyone who visits.
+        </p>
+        <div className={forms.demoButtons}>
+          {demoAccounts.map((account) => (
+            <button
+              key={account.role}
+              type="button"
+              className={forms.demoButton}
+              disabled={login.isPending}
+              onClick={() =>
+                login.mutate({
+                  email: account.email,
+                  password: account.password,
+                })
+              }
+            >
+              {account.role}
+            </button>
+          ))}
+        </div>
+      </section>
     </>
   );
 }
