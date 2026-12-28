@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "api:types": "npx --yes --package=openapi-typescript@7.13.0 --package=typescript@5.9.3 openapi-typescript http://localhost:3000/docs-json -o src/api/schema.d.ts",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"*.{ts,json,html}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{ts,json,html}\"",
     "lint": "oxlint src/",
