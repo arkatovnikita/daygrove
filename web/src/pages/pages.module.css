@@ -1,0 +1,11 @@
+.title {
+  margin: 0 0 8px;
+  font-size: 36px;
+  color: var(--color-accent);
+}
+
+.lead {
+  margin: 0;
+  font-size: 18px;
+  color: var(--color-muted);
+}
