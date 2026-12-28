@@ -1,6 +1,10 @@
+import { readToken } from '../auth/token-storage.ts';
 import type { components } from './schema';
 
 export type Service = components['schemas']['ServiceDto'];
+export type User = components['schemas']['UserDto'];
+export type LoginRequest = components['schemas']['LoginDto'];
+export type LoginResponse = components['schemas']['LoginResponseDto'];
 
 export class ApiError extends Error {
   readonly status: number;
@@ -12,9 +16,32 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiGet<T>(path: string): Promise<T> {
+export function apiGet<T>(path: string): Promise<T> {
+  return request<T>('GET', path);
+}
+
+export function apiPost<T>(path: string, body?: unknown): Promise<T> {
+  return request<T>('POST', path, body);
+}
+
+async function request<T>(
+  method: 'GET' | 'POST',
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  const token = readToken();
+  if (token !== null) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
   const response = await fetch(`/api${path}`, {
-    headers: { Accept: 'application/json' },
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
 
   if (!response.ok) {

@@ -7,7 +7,7 @@ function pageHeading() {
 
 function menuLink(name: string) {
   const menu = screen.getByRole('navigation', { name: 'Main' });
-  return within(menu).getByRole('link', { name });
+  return within(menu).findByRole('link', { name });
 }
 
 describe('pages', () => {
@@ -33,21 +33,25 @@ describe('pages', () => {
     );
   });
 
-  it('opens a page from the menu without reloading', () => {
+  it('opens a page from the menu without reloading', async () => {
     const router = renderRoute('/');
 
-    fireEvent.click(menuLink('Log in'));
+    fireEvent.click(await menuLink('Log in'));
 
     expect(pageHeading()).toBe('Log in');
     expect(router.state.location.pathname).toBe('/login');
   });
 
-  it('marks only the current menu item as active', () => {
+  it('marks only the current menu item as active', async () => {
     renderRoute('/register');
 
-    expect(menuLink('Sign up').getAttribute('aria-current')).toBe('page');
-    expect(menuLink('Services').getAttribute('aria-current')).toBeNull();
-    expect(menuLink('Log in').getAttribute('aria-current')).toBeNull();
+    expect((await menuLink('Sign up')).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(
+      (await menuLink('Services')).getAttribute('aria-current'),
+    ).toBeNull();
+    expect((await menuLink('Log in')).getAttribute('aria-current')).toBeNull();
   });
 
   it('leads back home from an unknown address', () => {

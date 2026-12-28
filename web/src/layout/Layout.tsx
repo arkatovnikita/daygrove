@@ -1,13 +1,15 @@
 import { Link, NavLink, Outlet } from 'react-router';
+import { useAuth } from '../auth/use-auth.ts';
 import styles from './Layout.module.css';
 
-const menu = [
-  { to: '/', label: 'Services' },
+const guestMenu = [
   { to: '/login', label: 'Log in' },
   { to: '/register', label: 'Sign up' },
 ];
 
 export function Layout() {
+  const { user, isPending, logOut } = useAuth();
+
   return (
     <>
       <header className={styles.header}>
@@ -17,18 +19,34 @@ export function Layout() {
           </Link>
           <nav aria-label="Main">
             <ul className={styles.menu}>
-              {menu.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    className={({ isActive }) =>
-                      isActive ? `${styles.link} ${styles.active}` : styles.link
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                </li>
-              ))}
+              <li>
+                <NavLink to="/" className={linkClass}>
+                  Services
+                </NavLink>
+              </li>
+              {!isPending &&
+                user === null &&
+                guestMenu.map((item) => (
+                  <li key={item.to}>
+                    <NavLink to={item.to} className={linkClass}>
+                      {item.label}
+                    </NavLink>
+                  </li>
+                ))}
+              {user !== null && (
+                <>
+                  <li className={styles.user}>{user.name}</li>
+                  <li>
+                    <button
+                      type="button"
+                      className={styles.link}
+                      onClick={logOut}
+                    >
+                      Log out
+                    </button>
+                  </li>
+                </>
+              )}
             </ul>
           </nav>
         </div>
@@ -41,4 +59,8 @@ export function Layout() {
       </main>
     </>
   );
+}
+
+function linkClass({ isActive }: { isActive: boolean }) {
+  return isActive ? `${styles.link} ${styles.active}` : styles.link;
 }
