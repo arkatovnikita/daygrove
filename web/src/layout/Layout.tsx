@@ -29,6 +29,13 @@ export function Layout() {
                   Book a visit
                 </NavLink>
               </li>
+              {user?.role === 'client' && (
+                <li>
+                  <NavLink to="/appointments" className={linkClass}>
+                    My appointments
+                  </NavLink>
+                </li>
+              )}
               {!isPending &&
                 user === null &&
                 guestMenu.map((item) => (
