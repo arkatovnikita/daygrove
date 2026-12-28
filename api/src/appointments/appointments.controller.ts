@@ -25,6 +25,7 @@ import { Roles } from '../auth/roles.decorator.js';
 import { AppointmentDto } from './appointment.dto.js';
 import { AppointmentsService } from './appointments.service.js';
 import { CreateAppointmentDto } from './create-appointment.dto.js';
+import { MarkAttendanceDto } from './mark-attendance.dto.js';
 
 @ApiTags('appointments')
 @ApiBearerAuth()
@@ -69,6 +70,32 @@ export class AppointmentsController {
     @Param('id', ParseIdPipe) appointmentId: number,
   ): Promise<AppointmentDto> {
     return this.appointmentsService.cancel(user, appointmentId);
+  }
+
+  @Roles('doctor', 'admin')
+  @Post(':id/attendance')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: AppointmentDto })
+  @ApiForbiddenResponse({
+    description: 'Only a doctor or an admin can mark attendance',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid id or value, or the appointment has not started',
+  })
+  @ApiNotFoundResponse({
+    description: 'Appointment not found; a doctor sees only their own',
+  })
+  @ApiConflictResponse({ description: 'The appointment is cancelled' })
+  markAttendance(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseIdPipe) appointmentId: number,
+    @Body() markAttendanceDto: MarkAttendanceDto,
+  ): Promise<AppointmentDto> {
+    return this.appointmentsService.markAttendance(
+      user,
+      appointmentId,
+      markAttendanceDto.attendance,
+    );
   }
 
   @Roles('client')

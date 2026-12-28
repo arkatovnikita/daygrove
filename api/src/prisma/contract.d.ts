@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'c428958148d4877e6def7c64921ea05b4a62e8cf422fce0dd18a0982c5f8ee5f'>;
+  StorageHashBase<'bd278c92ca8af2ff40c1e58dd2cd3a4004f42579cf940c236153bad2ac119a91'>;
 export type ExecutionHash =
   ExecutionHashBase<'8683e790d53098c6f2b51c84bf33aae1dd5381ee34ec57ad3951ed455fa01e46'>;
 export type ProfileHash =
@@ -294,6 +294,10 @@ type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
       readonly Appointment: {
+        readonly attendance: {
+          readonly output: 'attended' | 'no_show';
+          readonly input: 'attended' | 'no_show';
+        };
         readonly status: {
           readonly output: 'booked' | 'cancelled';
           readonly input: 'booked' | 'cancelled';
@@ -327,6 +331,10 @@ export type FieldInputTypes = FieldTypesFromDomain<
 type ColumnTypeOverrides = {
   readonly public: {
     readonly appointments: {
+      readonly attendance: {
+        readonly output: 'attended' | 'no_show';
+        readonly input: 'attended' | 'no_show';
+      };
       readonly status: {
         readonly output: 'booked' | 'cancelled';
         readonly input: 'booked' | 'cancelled';
@@ -357,6 +365,7 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 
 export namespace Models {
   export type public_Appointment = {
+    attendance: FieldOutputTypes['public']['Appointment']['attendance'];
     clientId: FieldOutputTypes['public']['Appointment']['clientId'];
     createdAt: FieldOutputTypes['public']['Appointment']['createdAt'];
     doctorId: FieldOutputTypes['public']['Appointment']['doctorId'];
@@ -459,6 +468,12 @@ type ContractBase = Omit<
           readonly table: {
             readonly appointments: {
               columns: {
+                readonly attendance: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly client_id: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -906,6 +921,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['booked', 'cancelled'];
             };
+            readonly Attendance: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['attended', 'no_show'];
+            };
             readonly Role: {
               readonly kind: 'valueSet';
               readonly values: readonly ['client', 'doctor', 'admin'];
@@ -944,6 +963,10 @@ type ContractBase = Omit<
         readonly models: {
           readonly Appointment: {
             readonly fields: {
+              readonly attendance: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly clientId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1028,6 +1051,7 @@ type ContractBase = Omit<
               readonly table: 'appointments';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly attendance: { readonly column: 'attendance' };
                 readonly clientId: { readonly column: 'client_id' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly doctorId: { readonly column: 'doctor_id' };
@@ -1398,6 +1422,13 @@ type ContractBase = Omit<
               { readonly name: 'cancelled'; readonly value: 'cancelled' },
             ];
           };
+          readonly Attendance: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'attended'; readonly value: 'attended' },
+              { readonly name: 'no_show'; readonly value: 'no_show' },
+            ];
+          };
           readonly Role: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -1411,6 +1442,10 @@ type ContractBase = Omit<
           readonly AppointmentStatus: readonly [
             { readonly name: 'booked'; readonly value: 'booked' },
             { readonly name: 'cancelled'; readonly value: 'cancelled' },
+          ];
+          readonly Attendance: readonly [
+            { readonly name: 'attended'; readonly value: 'attended' },
+            { readonly name: 'no_show'; readonly value: 'no_show' },
           ];
           readonly Role: readonly [
             { readonly name: 'client'; readonly value: 'client' },

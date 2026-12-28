@@ -1,0 +1,156 @@
+[
+  {
+    "id": "column.public.appointments.attendance",
+    "label": "Add column \"attendance\" to \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "attendance",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"attendance\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "attendance"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"attendance\" on \"appointments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"attendance\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD COLUMN \"attendance\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"attendance\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "attendance"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"attendance\" on \"appointments\""
+        }
+      },
+      {
+        "description": "verify column \"attendance\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "attendance",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.appointments.appointments_attendance_check_d86b9c63",
+    "label": "Add check constraint \"appointments_attendance_check_d86b9c63\" on \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "appointments_attendance_check_d86b9c63",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"appointments_attendance_check_d86b9c63\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointments_attendance_check_d86b9c63",
+          "public",
+          "\"public\".\"appointments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"appointments_attendance_check_d86b9c63\" on \"appointments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"appointments_attendance_check_d86b9c63\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD CONSTRAINT \"appointments_attendance_check_d86b9c63\" CHECK (\"attendance\" IN ('attended', 'no_show'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"appointments_attendance_check_d86b9c63\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "appointments_attendance_check_d86b9c63",
+          "public",
+          "\"public\".\"appointments\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.appointments.appointments_attendance_only_booked_b3289046",
+    "label": "Add check constraint \"appointments_attendance_only_booked_b3289046\" on \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "appointments_attendance_only_booked_b3289046",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"appointments_attendance_only_booked_b3289046\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointments_attendance_only_booked_b3289046",
+          "public",
+          "\"public\".\"appointments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"appointments_attendance_only_booked_b3289046\" on \"appointments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"appointments_attendance_only_booked_b3289046\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD CONSTRAINT \"appointments_attendance_only_booked_b3289046\" CHECK (attendance IS NULL OR status = 'booked')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"appointments_attendance_only_booked_b3289046\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "appointments_attendance_only_booked_b3289046",
+          "public",
+          "\"public\".\"appointments\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

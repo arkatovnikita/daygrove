@@ -92,6 +92,12 @@ enum AppointmentStatus {
   cancelled = "cancelled"
 }
 
+enum Attendance {
+  @@type("pg/text@1")
+  attended = "attended"
+  no_show  = "no_show"
+}
+
 model Appointment {
   id        Int               @id @default(autoincrement())
   clientId  Int               @map("client_id")
@@ -103,9 +109,11 @@ model Appointment {
   startsAt  DateTime          @map("starts_at")
   endsAt    DateTime          @map("ends_at")
   status    AppointmentStatus @default(booked)
+  attendance Attendance?
   createdAt DateTime          @default(now()) @map("created_at")
 
   @@index([clientId, startsAt])
   @@check(expression: sql`starts_at < ends_at`, name: "appointments_start_before_end")
+  @@check(expression: sql`attendance IS NULL OR status = 'booked'`, name: "appointments_attendance_only_booked")
   @@map("appointments")
 }
