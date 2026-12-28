@@ -5,6 +5,7 @@ export type Service = components['schemas']['ServiceDto'];
 export type User = components['schemas']['UserDto'];
 export type LoginRequest = components['schemas']['LoginDto'];
 export type LoginResponse = components['schemas']['LoginResponseDto'];
+export type RegisterRequest = components['schemas']['RegisterDto'];
 
 export class ApiError extends Error {
   readonly status: number;

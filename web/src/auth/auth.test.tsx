@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { renderRoute } from '../test/render.tsx';
+import { fakeApi, renderRoute } from '../test/render.tsx';
 import { readToken, saveToken } from './token-storage.ts';
 
 const anna = {
@@ -9,26 +9,6 @@ const anna = {
   role: 'client',
   createdAt: '2026-12-24T10:00:00.000Z',
 };
-
-interface FakeAnswer {
-  status: number;
-  body: unknown;
-}
-
-function fakeApi(answers: Record<string, FakeAnswer>) {
-  const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
-    const answer = answers[`${init.method} ${url}`] ?? {
-      status: 200,
-      body: [],
-    };
-    return new Response(JSON.stringify(answer.body), {
-      status: answer.status,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  });
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
-}
 
 function header() {
   return within(screen.getByRole('navigation', { name: 'Main' }));

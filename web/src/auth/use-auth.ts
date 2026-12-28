@@ -5,6 +5,7 @@ import {
   apiPost,
   type LoginRequest,
   type LoginResponse,
+  type RegisterRequest,
   type User,
 } from '../api/client.ts';
 import { forgetToken, readToken, saveToken } from './token-storage.ts';
@@ -44,10 +45,15 @@ export function useAuth() {
     queryClient.setQueryData(CURRENT_USER_KEY, await fetchCurrentUser());
   }
 
+  async function register(details: RegisterRequest): Promise<void> {
+    await apiPost<User>('/auth/register', details);
+    await logIn({ email: details.email, password: details.password });
+  }
+
   function logOut(): void {
     forgetToken();
     queryClient.setQueryData(CURRENT_USER_KEY, null);
   }
 
-  return { user: user ?? null, isPending, logIn, logOut };
+  return { user: user ?? null, isPending, logIn, logOut, register };
 }

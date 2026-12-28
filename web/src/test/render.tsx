@@ -41,3 +41,23 @@ export function stubApiResponse(status: number, body: unknown) {
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
+
+interface FakeAnswer {
+  status: number;
+  body: unknown;
+}
+
+export function fakeApi(answers: Record<string, FakeAnswer>) {
+  const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+    const answer = answers[`${init.method} ${url}`] ?? {
+      status: 200,
+      body: [],
+    };
+    return new Response(JSON.stringify(answer.body), {
+      status: answer.status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
