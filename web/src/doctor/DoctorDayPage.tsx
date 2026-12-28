@@ -1,6 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
-import type { DoctorAppointment } from '../api/client.ts';
-import { appointmentLabel } from '../appointments/split-appointments.ts';
+import type { Attendance, DoctorAppointment } from '../api/client.ts';
 import { withNext } from '../auth/safe-next.ts';
 import { useAuth } from '../auth/use-auth.ts';
 import {
@@ -13,6 +13,12 @@ import {
 import pages from '../pages/pages.module.css';
 import styles from './doctor.module.css';
 import { useDoctorDay } from './use-doctor-day.ts';
+import { useMarkAttendance } from './use-mark-attendance.ts';
+
+const ATTENDANCE_CHOICES = [
+  { value: 'attended', label: 'Attended' },
+  { value: 'no_show', label: 'Missed' },
+] as const;
 
 function readDate(value: string | null, today: string): string | null {
   if (value === null) {
@@ -75,6 +81,14 @@ interface DayViewProps {
 }
 
 function DayView({ date, today, query }: DayViewProps) {
+  const mark = useMarkAttendance();
+  const failure = useRef<HTMLParagraphElement>(null);
+  const markedHere = mark.variables?.visit.date === date;
+
+  useEffect(() => {
+    failure.current?.focus();
+  }, [mark.isError]);
+
   return (
     <>
       <nav aria-label="Days" className={styles.dayNav}>
@@ -97,18 +111,47 @@ function DayView({ date, today, query }: DayViewProps) {
           {formatLongDay(date)}
         </h2>
         <p className={styles.timeZone}>Times are in London time.</p>
-        <DayList date={date} query={query} />
+        {markedHere && mark.isSuccess && (
+          <p role="status" className={styles.done}>
+            Marked {mark.variables.visit.clientName} at{' '}
+            {mark.variables.visit.time} as{' '}
+            {mark.variables.attendance === 'attended' ? 'attended' : 'missed'}.
+          </p>
+        )}
+        {markedHere && mark.isError && (
+          <p
+            ref={failure}
+            role="alert"
+            tabIndex={-1}
+            className={styles.failure}
+          >
+            {mark.error.message}
+          </p>
+        )}
+        <DayList
+          date={date}
+          query={query}
+          isBusy={mark.isPending}
+          onMark={mark.mutate}
+        />
       </section>
     </>
   );
 }
 
+interface MarkRequest {
+  visit: DoctorAppointment;
+  attendance: Attendance;
+}
+
 interface DayListProps {
   date: string;
   query: ReturnType<typeof useDoctorDay>;
+  isBusy: boolean;
+  onMark: (request: MarkRequest) => void;
 }
 
-function DayList({ date, query }: DayListProps) {
+function DayList({ date, query, isBusy, onMark }: DayListProps) {
   if (query.isPending) {
     return <p role="status">Loading your day…</p>;
   }
@@ -132,18 +175,31 @@ function DayList({ date, query }: DayListProps) {
   return (
     <ul className={styles.list}>
       {visits.map((visit) => (
-        <DayVisit key={visit.id} visit={visit} />
+        <DayVisit
+          key={visit.id}
+          visit={visit}
+          now={query.dataUpdatedAt}
+          isBusy={isBusy}
+          onMark={onMark}
+        />
       ))}
     </ul>
   );
 }
 
-function DayVisit({ visit }: { visit: DoctorAppointment }) {
-  const label = appointmentLabel(visit);
-  const className =
-    visit.status === 'cancelled'
-      ? `${styles.visit} ${styles.cancelled}`
-      : styles.visit;
+interface DayVisitProps {
+  visit: DoctorAppointment;
+  now: number;
+  isBusy: boolean;
+  onMark: (request: MarkRequest) => void;
+}
+
+function DayVisit({ visit, now, isBusy, onMark }: DayVisitProps) {
+  const isCancelled = visit.status === 'cancelled';
+  const hasStarted = Date.parse(visit.startsAt) <= now;
+  const className = isCancelled
+    ? `${styles.visit} ${styles.cancelled}`
+    : styles.visit;
 
   return (
     <li className={className}>
@@ -151,12 +207,55 @@ function DayVisit({ visit }: { visit: DoctorAppointment }) {
         <time dateTime={visit.startsAt}>{visit.time}</time>–
         <time dateTime={visit.endsAt}>{formatClinicTime(visit.endsAt)}</time>
       </span>
-      <span className={styles.service}>{visit.serviceName}</span>
-      {label !== null && <span className={styles.label}>{label}</span>}
+      <span className={styles.heading}>
+        <span className={styles.service}>{visit.serviceName}</span>
+        {isCancelled && <span className={styles.label}>Cancelled</span>}
+      </span>
       <span className={styles.client}>
         {visit.clientName} ·{' '}
         <a href={`mailto:${visit.clientEmail}`}>{visit.clientEmail}</a>
       </span>
+      {!isCancelled &&
+        (hasStarted ? (
+          <AttendanceChoice visit={visit} isBusy={isBusy} onMark={onMark} />
+        ) : (
+          <p className={styles.waiting}>
+            You can mark attendance from {visit.time}.
+          </p>
+        ))}
     </li>
+  );
+}
+
+interface AttendanceChoiceProps {
+  visit: DoctorAppointment;
+  isBusy: boolean;
+  onMark: (request: MarkRequest) => void;
+}
+
+function AttendanceChoice({ visit, isBusy, onMark }: AttendanceChoiceProps) {
+  return (
+    <div
+      role="group"
+      aria-label={`Attendance for ${visit.clientName} at ${visit.time}`}
+      className={styles.attendance}
+    >
+      {ATTENDANCE_CHOICES.map((choice) => (
+        <button
+          key={choice.value}
+          type="button"
+          className={styles.choice}
+          aria-pressed={visit.attendance === choice.value}
+          aria-disabled={isBusy}
+          onClick={() => {
+            if (!isBusy && visit.attendance !== choice.value) {
+              onMark({ visit, attendance: choice.value });
+            }
+          }}
+        >
+          {choice.label}
+        </button>
+      ))}
+    </div>
   );
 }

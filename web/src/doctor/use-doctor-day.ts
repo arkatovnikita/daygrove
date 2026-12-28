@@ -21,5 +21,6 @@ export function useDoctorDay(request: DoctorDayRequest | null) {
               `/doctors/me/appointments?${query}`,
             );
           },
+    refetchInterval: 60_000,
   });
 }

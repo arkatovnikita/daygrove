@@ -102,9 +102,9 @@ describe('doctor: my day', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual([
-      '09:00–09:30ConsultationAttendedAnna Smith · anna@example.com',
+      '09:00–09:30ConsultationAnna Smith · anna@example.comAttendedMissed',
       '10:00–10:30ConsultationCancelledAnna Smith · anna@example.com',
-      '14:30–15:30FillingBen Jones · ben@example.com',
+      '14:30–15:30FillingBen Jones · ben@example.comYou can mark attendance from 14:30.',
     ]);
     expect(
       within(day)
