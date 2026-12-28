@@ -1,16 +1,10 @@
-.page {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 48px 24px;
-}
-
 .title {
   margin: 0 0 8px;
-  font-size: 40px;
+  font-size: 36px;
   color: var(--color-accent);
 }
 
-.subtitle {
+.lead {
   margin: 0;
   font-size: 18px;
   color: var(--color-muted);
