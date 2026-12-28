@@ -1,17 +1,22 @@
 export const demoAccounts = [
   {
-    role: 'Client',
+    label: 'Client',
     email: 'client@daygrove.test',
     password: 'demo-client-password',
   },
   {
-    role: 'Doctor',
+    label: 'Admin',
+    email: 'admin@daygrove.test',
+    password: 'demo-admin-password',
+  },
+  {
+    label: 'Doctor Brown',
     email: 'doctor@daygrove.test',
     password: 'demo-doctor-password',
   },
   {
-    role: 'Admin',
-    email: 'admin@daygrove.test',
-    password: 'demo-admin-password',
+    label: 'Doctor Wilson',
+    email: 'james.wilson@daygrove.test',
+    password: 'demo-doctor-password',
   },
 ];

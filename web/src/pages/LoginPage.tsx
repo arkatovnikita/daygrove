@@ -63,13 +63,13 @@ export function LoginPage() {
           Try the demo
         </h2>
         <p className={forms.demoText}>
-          Log in with one click as a client, a doctor or the clinic admin. The
-          demo accounts are shared by everyone who visits.
+          Log in with one click as a client, the clinic admin or one of the two
+          doctors. The demo accounts are shared by everyone who visits.
         </p>
         <div className={forms.demoButtons}>
           {demoAccounts.map((account) => (
             <button
-              key={account.role}
+              key={account.label}
               type="button"
               className={forms.demoButton}
               disabled={login.isPending}
@@ -80,7 +80,7 @@ export function LoginPage() {
                 })
               }
             >
-              {account.role}
+              {account.label}
             </button>
           ))}
         </div>

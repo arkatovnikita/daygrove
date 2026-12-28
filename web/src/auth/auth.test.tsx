@@ -117,9 +117,10 @@ describe('logging in', () => {
 
   it.each([
     ['Client', 'client@daygrove.test', 'demo-client-password'],
-    ['Doctor', 'doctor@daygrove.test', 'demo-doctor-password'],
     ['Admin', 'admin@daygrove.test', 'demo-admin-password'],
-  ])('logs in with one click as the demo %s', async (role, email, password) => {
+    ['Doctor Brown', 'doctor@daygrove.test', 'demo-doctor-password'],
+    ['Doctor Wilson', 'james.wilson@daygrove.test', 'demo-doctor-password'],
+  ])('logs in with one click as %s', async (role, email, password) => {
     const fetchMock = fakeApi({
       'POST /api/auth/login': {
         status: 200,
