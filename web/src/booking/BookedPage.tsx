@@ -30,7 +30,8 @@ export function BookedPage() {
       <p className={booking.note}>
         This is a demo, so no real appointment was made.
       </p>
-      <p>
+      <p className={booking.links}>
+        <Link to="/appointments">See my appointments</Link>
         <Link to="/book">Book another visit</Link>
       </p>
     </>

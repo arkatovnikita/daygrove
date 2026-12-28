@@ -148,6 +148,7 @@ describe('booking: confirm', () => {
     const fetchMock = clinicApi({
       'GET /api/auth/me': { status: 200, body: user('client') },
       'POST /api/appointments': { status: 201, body: booked },
+      'GET /api/appointments/me': { status: 200, body: [booked] },
     });
     const router = renderRoute(chosenTime);
 
@@ -172,6 +173,14 @@ describe('booking: confirm', () => {
       doctorId: 1,
       startsAt: '2026-12-29T09:00:00Z',
     });
+
+    fireEvent.click(screen.getByRole('link', { name: 'See my appointments' }));
+    expect(router.state.location.pathname).toBe('/appointments');
+    expect(
+      await within(
+        await screen.findByRole('region', { name: 'Upcoming' }),
+      ).findByText('Consultation'),
+    ).toBeTruthy();
   });
 
   it('shows a taken time as gone and explains why', async () => {

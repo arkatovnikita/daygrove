@@ -120,3 +120,10 @@
 .summary {
   margin: 0 0 8px;
 }
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 24px 0 0;
+}
