@@ -1,0 +1,96 @@
+.dayNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 0;
+}
+
+.dayLink {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-surface);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dayLink:hover {
+  border-color: var(--color-accent);
+}
+
+.dayLink[aria-current='date'] {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-soft);
+}
+
+.day {
+  margin: 24px 0 0;
+  font-size: 20px;
+}
+
+.timeZone {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visit {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 2px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-surface);
+}
+
+.time {
+  grid-row: 1 / span 2;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.service {
+  font-weight: 600;
+}
+
+.client {
+  grid-column: 2 / -1;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.label {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  background-color: var(--color-background);
+  color: var(--color-muted);
+}
+
+.cancelled .time,
+.cancelled .service {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.error {
+  margin: 16px 0 0;
+  color: var(--color-error);
+}

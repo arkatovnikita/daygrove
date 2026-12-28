@@ -6,6 +6,7 @@ export type User = components['schemas']['UserDto'];
 export type Doctor = components['schemas']['DoctorDto'];
 export type Availability = components['schemas']['AvailabilityDto'];
 export type Appointment = components['schemas']['AppointmentDto'];
+export type DoctorAppointment = components['schemas']['DoctorAppointmentDto'];
 export type CreateAppointmentRequest =
   components['schemas']['CreateAppointmentDto'];
 export type LoginRequest = components['schemas']['LoginDto'];

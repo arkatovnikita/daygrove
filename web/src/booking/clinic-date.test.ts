@@ -1,6 +1,7 @@
 import {
   addDays,
   daysBetween,
+  formatClinicTime,
   formatDayLabel,
   formatLongDay,
   isCalendarDate,
@@ -52,5 +53,13 @@ describe('clinic dates', () => {
   it('formats days for people', () => {
     expect(formatDayLabel('2026-12-29')).toBe('Tue 29 Dec');
     expect(formatLongDay('2026-12-29')).toBe('Tuesday, 29 December 2026');
+  });
+
+  it.each([
+    ['2026-12-29T09:30:00Z', '09:30'],
+    ['2027-06-01T08:00:00Z', '09:00'],
+    ['2027-06-01T23:15:00Z', '00:15'],
+  ])('shows %s as %s in London', (instant, expected) => {
+    expect(formatClinicTime(instant)).toBe(expected);
   });
 });
