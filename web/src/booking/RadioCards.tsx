@@ -1,30 +1,36 @@
+import type { ReactNode } from 'react';
 import styles from './booking.module.css';
 
-export interface RadioCardOption {
-  id: number;
+export interface RadioCardOption<Id extends number | string> {
+  id: Id;
   title: string;
-  details: string[];
+  details?: string[];
 }
 
-interface RadioCardsProps {
+interface RadioCardsProps<Id extends number | string> {
   name: string;
   legend: string;
-  options: RadioCardOption[];
-  selectedId: number | null;
-  onSelect: (id: number) => void;
+  options: RadioCardOption<Id>[];
+  selectedId: Id | null;
+  onSelect: (id: Id) => void;
+  compact?: boolean;
+  header?: ReactNode;
 }
 
-export function RadioCards({
+export function RadioCards<Id extends number | string>({
   name,
   legend,
   options,
   selectedId,
   onSelect,
-}: RadioCardsProps) {
+  compact = false,
+  header,
+}: RadioCardsProps<Id>) {
   return (
     <fieldset className={styles.step}>
       <legend className={styles.legend}>{legend}</legend>
-      <div className={styles.cards}>
+      {header}
+      <div className={compact ? styles.compactCards : styles.cards}>
         {options.map((option) => (
           <label
             key={option.id}
@@ -42,7 +48,7 @@ export function RadioCards({
               onChange={() => onSelect(option.id)}
             />
             <span className={styles.cardTitle}>{option.title}</span>
-            {option.details.map((detail) => (
+            {option.details?.map((detail) => (
               <span key={detail} className={styles.cardDetail}>
                 {detail}
               </span>

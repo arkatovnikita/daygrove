@@ -62,9 +62,7 @@ describe('booking: service and doctor', () => {
     );
 
     expect(router.state.location.search).toBe('?serviceId=1&doctorId=2');
-    expect(
-      screen.getByRole('heading', { name: '3. Choose a day' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('group', { name: '3. Choose a day' })).toBeTruthy();
   });
 
   it('restores both choices from the address', async () => {
@@ -91,9 +89,7 @@ describe('booking: service and doctor', () => {
     expect(router.state.location.search).toBe('?serviceId=3');
     await screen.findByRole('group', { name: '2. Choose a doctor' });
     expect(doctorChoices()).toEqual(['Dr. Olivia BrownGeneral dentist']);
-    expect(
-      screen.queryByRole('heading', { name: '3. Choose a day' }),
-    ).toBeNull();
+    expect(screen.queryByRole('group', { name: '3. Choose a day' })).toBeNull();
   });
 
   it.each(['99', 'abc'])(

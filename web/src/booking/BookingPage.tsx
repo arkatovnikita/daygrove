@@ -3,12 +3,31 @@ import styles from '../pages/pages.module.css';
 import { formatDuration, formatPrice } from '../services/format.ts';
 import { useServices } from '../services/use-services.ts';
 import booking from './booking.module.css';
+import {
+  addDays,
+  BOOKING_HORIZON_DAYS,
+  daysBetween,
+  formatLongDay,
+  isCalendarDate,
+  todayInClinic,
+} from './clinic-date.ts';
+import { DayPicker } from './DayPicker.tsx';
 import { RadioCards } from './RadioCards.tsx';
 import { readId } from './read-id.ts';
+import { useAvailability } from './use-availability.ts';
 import { useDoctors } from './use-doctors.ts';
+
+function readBookableDate(value: string | null, today: string): string | null {
+  if (value === null || !isCalendarDate(value)) {
+    return null;
+  }
+  const offset = daysBetween(today, value);
+  return offset >= 0 && offset <= BOOKING_HORIZON_DAYS ? value : null;
+}
 
 export function BookingPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const today = todayInClinic();
   const services = useServices();
 
   const serviceId = readId(searchParams.get('serviceId'));
@@ -20,6 +39,19 @@ export function BookingPage() {
   const doctor =
     doctors.data?.find((candidate) => candidate.id === doctorId) ?? null;
 
+  const date = readBookableDate(searchParams.get('date'), today);
+  const availability = useAvailability(
+    service !== null && doctor !== null && date !== null
+      ? { doctorId: doctor.id, serviceId: service.id, date }
+      : null,
+  );
+
+  const startsAt = searchParams.get('startsAt');
+  const slot =
+    availability.data?.slots.find(
+      (candidate) => candidate.startsAt === startsAt,
+    ) ?? null;
+
   function chooseService(id: number) {
     setSearchParams({ serviceId: String(id) });
   }
@@ -27,6 +59,27 @@ export function BookingPage() {
   function chooseDoctor(id: number) {
     if (service !== null) {
       setSearchParams({ serviceId: String(service.id), doctorId: String(id) });
+    }
+  }
+
+  function chooseDay(day: string) {
+    if (service !== null && doctor !== null) {
+      setSearchParams({
+        serviceId: String(service.id),
+        doctorId: String(doctor.id),
+        date: day,
+      });
+    }
+  }
+
+  function chooseTime(time: string) {
+    if (service !== null && doctor !== null && date !== null) {
+      setSearchParams({
+        serviceId: String(service.id),
+        doctorId: String(doctor.id),
+        date,
+        startsAt: time,
+      });
     }
   }
 
@@ -92,13 +145,65 @@ export function BookingPage() {
         )}
 
       {doctor !== null && (
-        <section aria-labelledby="day-title" className={booking.step}>
-          <h2 id="day-title" className={booking.legend}>
-            3. Choose a day
-          </h2>
-          <p className={booking.note}>Choosing a day comes in the next step.</p>
-        </section>
+        <DayPicker today={today} selectedDate={date} onSelect={chooseDay} />
       )}
+      {doctor !== null && searchParams.has('date') && date === null && (
+        <p role="alert" className={booking.error}>
+          This day cannot be booked. Please choose a day from{' '}
+          {formatLongDay(today)} to{' '}
+          {formatLongDay(addDays(today, BOOKING_HORIZON_DAYS))}.
+        </p>
+      )}
+
+      {date !== null && availability.isPending && (
+        <p role="status">Loading free time…</p>
+      )}
+      {date !== null && availability.error !== null && (
+        <p role="alert" className={booking.error}>
+          Could not load free time: {availability.error.message}
+        </p>
+      )}
+      {date !== null && availability.data?.slots.length === 0 && (
+        <p className={booking.note}>
+          No free time on {formatLongDay(date)}. Please try another day.
+        </p>
+      )}
+      {date !== null &&
+        availability.data !== undefined &&
+        availability.data.slots.length > 0 && (
+          <RadioCards
+            name="time"
+            legend="4. Choose a time"
+            options={availability.data.slots.map((candidate) => ({
+              id: candidate.startsAt,
+              title: candidate.time,
+            }))}
+            selectedId={slot === null ? null : slot.startsAt}
+            onSelect={chooseTime}
+            compact
+            header={
+              <p className={booking.timeZone}>
+                {formatLongDay(date)}, London time
+              </p>
+            }
+          />
+        )}
+
+      {service !== null &&
+        doctor !== null &&
+        date !== null &&
+        slot !== null && (
+          <section aria-labelledby="confirm-title" className={booking.step}>
+            <h2 id="confirm-title" className={booking.legend}>
+              5. Confirm your visit
+            </h2>
+            <p className={booking.summary}>
+              {service.name} with {doctor.name} on {formatLongDay(date)} at{' '}
+              {slot.time} London time.
+            </p>
+            <p className={booking.note}>Confirming comes in the next step.</p>
+          </section>
+        )}
     </>
   );
 }
