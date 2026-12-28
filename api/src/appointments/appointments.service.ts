@@ -22,6 +22,7 @@ import {
 import { toAppointmentDto } from './appointment-mapper.js';
 import { AppointmentDto } from './appointment.dto.js';
 import { CreateAppointmentDto } from './create-appointment.dto.js';
+import type { Attendance } from './mark-attendance.dto.js';
 
 const CLIENT_OVERLAP_CONSTRAINT = 'appointments_client_no_overlap';
 export const MAX_UPCOMING_APPOINTMENTS = 3;
@@ -127,7 +128,7 @@ export class AppointmentsService {
   }
 
   async cancel(user: AuthUser, appointmentId: number): Promise<AppointmentDto> {
-    const visibleTo = user.role === 'admin' ? {} : { clientId: user.id };
+    const visibleTo = await this.visibleTo(user);
     const now = this.clock.nowAsDate();
     const cancelledCount = await this.prisma.db.orm.public.Appointment.where({
       id: appointmentId,
@@ -155,13 +156,65 @@ export class AppointmentsService {
     );
   }
 
+  async markAttendance(
+    user: AuthUser,
+    appointmentId: number,
+    attendance: Attendance,
+  ): Promise<AppointmentDto> {
+    const visibleTo = await this.visibleTo(user);
+    const now = this.clock.nowAsDate();
+    const markedCount = await this.prisma.db.orm.public.Appointment.where({
+      id: appointmentId,
+      ...visibleTo,
+      status: 'booked',
+    })
+      .where((appointment) => appointment.startsAt.lte(now))
+      .updateAndCount({ attendance });
+
+    const [appointment] = await this.findAppointments({
+      id: appointmentId,
+      ...visibleTo,
+    });
+    if (appointment === undefined) {
+      throw new NotFoundException('Appointment not found');
+    }
+    if (markedCount === 1) {
+      return appointment;
+    }
+    if (appointment.status === 'cancelled') {
+      throw new ConflictException('This appointment is cancelled');
+    }
+    throw new BadRequestException(
+      'Attendance can be marked only after the appointment starts',
+    );
+  }
+
   findMine(clientId: number): Promise<AppointmentDto[]> {
     return this.findAppointments({ clientId });
+  }
+
+  private async visibleTo(
+    user: AuthUser,
+  ): Promise<{ clientId?: number; doctorId?: number }> {
+    if (user.role === 'admin') {
+      return {};
+    }
+    if (user.role === 'client') {
+      return { clientId: user.id };
+    }
+    const doctor = await this.prisma.db.orm.public.Doctor.first({
+      userId: user.id,
+    });
+    if (doctor === null) {
+      throw new NotFoundException('Doctor profile not found');
+    }
+    return { doctorId: doctor.id };
   }
 
   private async findAppointments(filter: {
     id?: number;
     clientId?: number;
+    doctorId?: number;
   }): Promise<AppointmentDto[]> {
     const appointments = await this.prisma.db.orm.public.Appointment.where(
       filter,

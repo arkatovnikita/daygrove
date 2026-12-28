@@ -10,6 +10,7 @@ import {
   createService,
   createTestApp,
   createUser,
+  doctorToken,
   resetDatabase,
   testClock,
   TestUser,
@@ -660,6 +661,169 @@ describe('Appointments (e2e)', () => {
         ),
       );
       expect(bookedOnDayOff).toEqual([]);
+    });
+  });
+
+  describe('POST /appointments/:id/attendance', () => {
+    const mark = (token: string, id: number, attendance: string) =>
+      request(app.getHttpServer())
+        .post(`/appointments/${id}/attendance`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ attendance });
+
+    const bookAndStart = async () => {
+      const booked = await book(anna, await startAt('09:00')).expect(201);
+      testClock.freezeAt(clinicInstant(futureDate, '09:10'));
+      return booked.body.id as number;
+    };
+
+    it('lets the doctor mark a started appointment', async () => {
+      const id = await bookAndStart();
+      const olivia = await doctorToken(app, doctorId);
+
+      const marked = await mark(olivia, id, 'attended').expect(200);
+      expect(marked.body).toMatchObject({
+        id,
+        status: 'booked',
+        attendance: 'attended',
+      });
+
+      const annas = await request(app.getHttpServer())
+        .get('/appointments/me')
+        .set(bearer(anna))
+        .expect(200);
+      expect(annas.body).toEqual([marked.body]);
+    });
+
+    it('lets the doctor correct a mark', async () => {
+      const id = await bookAndStart();
+      const olivia = await doctorToken(app, doctorId);
+
+      await mark(olivia, id, 'no_show').expect(200);
+      const corrected = await mark(olivia, id, 'attended').expect(200);
+      expect(corrected.body.attendance).toBe('attended');
+    });
+
+    it('lets an admin mark any appointment', async () => {
+      const id = await bookAndStart();
+
+      const marked = await mark(admin.token, id, 'no_show').expect(200);
+      expect(marked.body.attendance).toBe('no_show');
+    });
+
+    it('refuses an appointment that has not started', async () => {
+      const booked = await book(anna, await startAt('09:00')).expect(201);
+      const olivia = await doctorToken(app, doctorId);
+
+      const response = await mark(olivia, booked.body.id, 'attended').expect(
+        400,
+      );
+      expect(response.body.message).toBe(
+        'Attendance can be marked only after the appointment starts',
+      );
+    });
+
+    it('refuses a cancelled appointment', async () => {
+      const booked = await book(anna, await startAt('09:00')).expect(201);
+      await request(app.getHttpServer())
+        .post(`/appointments/${booked.body.id}/cancel`)
+        .set(bearer(anna))
+        .expect(200);
+      testClock.freezeAt(clinicInstant(futureDate, '09:10'));
+      const olivia = await doctorToken(app, doctorId);
+
+      await mark(olivia, booked.body.id, 'attended').expect(409);
+    });
+
+    it('hides appointments of other doctors', async () => {
+      const jamesId = await createDoctor(
+        'james@test.example',
+        'Dr. James Wilson',
+      );
+      const id = await bookAndStart();
+      const james = await doctorToken(app, jamesId);
+
+      await mark(james, id, 'attended').expect(404);
+      await mark(james, 999, 'attended').expect(404);
+    });
+
+    it('accepts only attended or no_show', async () => {
+      const id = await bookAndStart();
+      const olivia = await doctorToken(app, doctorId);
+
+      await mark(olivia, id, 'late').expect(400);
+    });
+
+    it('is closed to guests and clients', async () => {
+      const id = await bookAndStart();
+
+      await request(app.getHttpServer())
+        .post(`/appointments/${id}/attendance`)
+        .send({ attendance: 'attended' })
+        .expect(401);
+      await mark(anna.token, id, 'attended').expect(403);
+    });
+  });
+
+  describe('GET /doctors/me/appointments', () => {
+    const listMine = (token: string, query: Record<string, string>) =>
+      request(app.getHttpServer())
+        .get('/doctors/me/appointments')
+        .set('Authorization', `Bearer ${token}`)
+        .query(query);
+
+    const period = { from: futureDate, to: futureDate };
+
+    it('shows a doctor only their own appointments', async () => {
+      const jamesId = await createDoctor(
+        'james@test.example',
+        'Dr. James Wilson',
+      );
+      await book(anna, await startAt('09:00')).expect(201);
+      await book(
+        ben,
+        clinicInstant(futureDate, '10:00'),
+        consultationId,
+        jamesId,
+      ).expect(201);
+
+      const olivia = await doctorToken(app, doctorId);
+      const mine = await listMine(olivia, period).expect(200);
+      const forAdmin = await request(app.getHttpServer())
+        .get(`/doctors/${doctorId}/appointments`)
+        .set(bearer(admin))
+        .query(period)
+        .expect(200);
+
+      expect(mine.body).toHaveLength(1);
+      expect(mine.body).toEqual(forAdmin.body);
+      expect(mine.body[0]).toMatchObject({
+        doctorId,
+        clientEmail: 'anna@test.example',
+      });
+    });
+
+    it('is only for doctors', async () => {
+      await request(app.getHttpServer())
+        .get('/doctors/me/appointments')
+        .query(period)
+        .expect(401);
+      await listMine(anna.token, period).expect(403);
+      await listMine(admin.token, period).expect(403);
+    });
+
+    it('rejects an end before the start', async () => {
+      const olivia = await doctorToken(app, doctorId);
+
+      await listMine(olivia, { from: '2027-01-20', to: '2027-01-18' }).expect(
+        400,
+      );
+    });
+
+    it('answers 404 for a doctor account without a doctor profile', async () => {
+      const bare = await createUser(app, 'doctor', 'bare@test.example');
+
+      await listMine(bare.token, period).expect(404);
     });
   });
 

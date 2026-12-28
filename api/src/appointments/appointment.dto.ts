@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { ATTENDANCE_VALUES, type Attendance } from './mark-attendance.dto.js';
 
 export class AppointmentDto {
   @ApiProperty({ example: 1 })
@@ -30,4 +31,12 @@ export class AppointmentDto {
 
   @ApiProperty({ enum: ['booked', 'cancelled'], example: 'booked' })
   status: 'booked' | 'cancelled';
+
+  @ApiProperty({
+    enum: ATTENDANCE_VALUES,
+    nullable: true,
+    example: null,
+    description: 'Set by the doctor after the start; null until then',
+  })
+  attendance: Attendance | null;
 }

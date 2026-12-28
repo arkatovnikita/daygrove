@@ -50,6 +50,19 @@
               }
             ]
           },
+          "Attendance": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "attended",
+                "value": "attended"
+              },
+              {
+                "name": "no_show",
+                "value": "no_show"
+              }
+            ]
+          },
           "Role": {
             "codecId": "pg/text@1",
             "members": [
@@ -71,6 +84,19 @@
         "models": {
           "Appointment": {
             "fields": {
+              "attendance": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Attendance",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "clientId": {
                 "nullable": false,
                 "type": {
@@ -195,6 +221,9 @@
             },
             "storage": {
               "fields": {
+                "attendance": {
+                  "column": "attendance"
+                },
                 "clientId": {
                   "column": "client_id"
                 },
@@ -764,6 +793,16 @@
             "appointments": {
               "checks": [
                 {
+                  "expression": "\"attendance\" IN ('attended', 'no_show')",
+                  "name": "appointments_attendance_check_d86b9c63",
+                  "prefix": "appointments_attendance_check"
+                },
+                {
+                  "expression": "attendance IS NULL OR status = 'booked'",
+                  "name": "appointments_attendance_only_booked_b3289046",
+                  "prefix": "appointments_attendance_only_booked"
+                },
+                {
                   "expression": "starts_at < ends_at",
                   "name": "appointments_start_before_end_3fd1ae5c",
                   "prefix": "appointments_start_before_end"
@@ -775,6 +814,17 @@
                 }
               ],
               "columns": {
+                "attendance": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Attendance",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "client_id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -1389,6 +1439,13 @@
                 "cancelled"
               ]
             },
+            "Attendance": {
+              "kind": "valueSet",
+              "values": [
+                "attended",
+                "no_show"
+              ]
+            },
             "Role": {
               "kind": "valueSet",
               "values": [
@@ -1403,7 +1460,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c428958148d4877e6def7c64921ea05b4a62e8cf422fce0dd18a0982c5f8ee5f"
+    "storageHash": "bd278c92ca8af2ff40c1e58dd2cd3a4004f42579cf940c236153bad2ac119a91"
   },
   "execution": {
     "executionHash": "8683e790d53098c6f2b51c84bf33aae1dd5381ee34ec57ad3951ed455fa01e46",

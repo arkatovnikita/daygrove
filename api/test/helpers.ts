@@ -95,6 +95,18 @@ export function bearer(user: TestUser): { Authorization: string } {
   return { Authorization: `Bearer ${user.token}` };
 }
 
+export async function doctorToken(
+  app: INestApplication,
+  doctorId: number,
+): Promise<string> {
+  const doctor = await db.orm.public.Doctor.first({ id: doctorId });
+  if (doctor === null) {
+    throw new Error(`Doctor ${doctorId} does not exist`);
+  }
+
+  return app.get(JwtService).signAsync({ sub: doctor.userId, role: 'doctor' });
+}
+
 export function clinicToday(): Temporal.PlainDate {
   return Temporal.Now.plainDateISO(CLINIC_TIME_ZONE);
 }

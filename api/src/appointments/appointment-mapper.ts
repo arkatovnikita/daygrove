@@ -5,6 +5,7 @@ import {
   toUtcString,
 } from '../availability/slots.js';
 import { AppointmentDto } from './appointment.dto.js';
+import type { Attendance } from './mark-attendance.dto.js';
 
 export interface AppointmentRow {
   id: number;
@@ -13,6 +14,7 @@ export interface AppointmentRow {
   startsAt: Date;
   endsAt: Date;
   status: 'booked' | 'cancelled';
+  attendance: Attendance | null;
   doctor: { user: { name: string } | null } | null;
   service: { name: string } | null;
 }
@@ -37,5 +39,6 @@ export function toAppointmentDto(appointment: AppointmentRow): AppointmentDto {
     date: clinicDateOf(startsAt),
     time: clinicTimeOf(startsAt),
     status: appointment.status,
+    attendance: appointment.attendance,
   };
 }
