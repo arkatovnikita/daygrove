@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Temporal } from 'temporal-polyfill';
 import { clinicDayBounds } from '../availability/slots.js';
 import { isRealCalendarDate } from '../common/calendar-date.js';
@@ -21,7 +25,24 @@ export class DoctorAppointmentsService {
     doctorId: number,
     query: DoctorAppointmentsQueryDto,
   ): Promise<DoctorAppointmentDto[]> {
-    const { from, to } = query;
+    this.checkPeriod(query);
+    await this.doctorsService.ensureExists(doctorId);
+    return this.findInPeriod(doctorId, query);
+  }
+
+  async findForDoctorUser(
+    userId: number,
+    query: DoctorAppointmentsQueryDto,
+  ): Promise<DoctorAppointmentDto[]> {
+    this.checkPeriod(query);
+    const doctor = await this.prisma.db.orm.public.Doctor.first({ userId });
+    if (doctor === null) {
+      throw new NotFoundException('Doctor profile not found');
+    }
+    return this.findInPeriod(doctor.id, query);
+  }
+
+  private checkPeriod({ from, to }: DoctorAppointmentsQueryDto): void {
     if (!isRealCalendarDate(from) || !isRealCalendarDate(to)) {
       throw new BadRequestException('Dates must exist in the calendar');
     }
@@ -34,9 +55,12 @@ export class DoctorAppointmentsService {
         `At most ${MAX_DAYS_AT_ONCE} days can be listed at once`,
       );
     }
+  }
 
-    await this.doctorsService.ensureExists(doctorId);
-
+  private async findInPeriod(
+    doctorId: number,
+    { from, to }: DoctorAppointmentsQueryDto,
+  ): Promise<DoctorAppointmentDto[]> {
     const appointments = await this.prisma.db.orm.public.Appointment.where({
       doctorId,
     })

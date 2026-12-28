@@ -663,6 +663,76 @@ describe('Appointments (e2e)', () => {
     });
   });
 
+  describe('GET /doctors/me/appointments', () => {
+    const loginAs = async (email: string) => {
+      const response = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send({ email, password: 'first-login-password' })
+        .expect(200);
+      return response.body.accessToken as string;
+    };
+
+    const listMine = (token: string, query: Record<string, string>) =>
+      request(app.getHttpServer())
+        .get('/doctors/me/appointments')
+        .set('Authorization', `Bearer ${token}`)
+        .query(query);
+
+    const period = { from: futureDate, to: futureDate };
+
+    it('shows a doctor only their own appointments', async () => {
+      const jamesId = await createDoctor(
+        'james@test.example',
+        'Dr. James Wilson',
+      );
+      await book(anna, await startAt('09:00')).expect(201);
+      await book(
+        ben,
+        clinicInstant(futureDate, '10:00'),
+        consultationId,
+        jamesId,
+      ).expect(201);
+
+      const olivia = await loginAs('olivia@test.example');
+      const mine = await listMine(olivia, period).expect(200);
+      const forAdmin = await request(app.getHttpServer())
+        .get(`/doctors/${doctorId}/appointments`)
+        .set(bearer(admin))
+        .query(period)
+        .expect(200);
+
+      expect(mine.body).toHaveLength(1);
+      expect(mine.body).toEqual(forAdmin.body);
+      expect(mine.body[0]).toMatchObject({
+        doctorId,
+        clientEmail: 'anna@test.example',
+      });
+    });
+
+    it('is only for doctors', async () => {
+      await request(app.getHttpServer())
+        .get('/doctors/me/appointments')
+        .query(period)
+        .expect(401);
+      await listMine(anna.token, period).expect(403);
+      await listMine(admin.token, period).expect(403);
+    });
+
+    it('rejects an end before the start', async () => {
+      const olivia = await loginAs('olivia@test.example');
+
+      await listMine(olivia, { from: '2027-01-20', to: '2027-01-18' }).expect(
+        400,
+      );
+    });
+
+    it('answers 404 for a doctor account without a doctor profile', async () => {
+      const bare = await createUser(app, 'doctor', 'bare@test.example');
+
+      await listMine(bare.token, period).expect(404);
+    });
+  });
+
   describe('GET /doctors/:id/appointments', () => {
     const list = (
       user: TestUser,
