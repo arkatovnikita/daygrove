@@ -9,8 +9,8 @@ interface DayInterval {
 interface SeedUser {
   email: string;
   name: string;
-  role: 'admin' | 'doctor';
-  passwordVariable: string;
+  role: 'admin' | 'doctor' | 'client';
+  password: string;
 }
 
 const MONDAY_TO_FRIDAY = [1, 2, 3, 4, 5];
@@ -27,7 +27,14 @@ const admin: SeedUser = {
   email: 'admin@daygrove.test',
   name: 'Clinic Admin',
   role: 'admin',
-  passwordVariable: 'SEED_ADMIN_PASSWORD',
+  password: 'demo-admin-password',
+};
+
+const demoClient: SeedUser = {
+  email: 'client@daygrove.test',
+  name: 'Demo Client',
+  role: 'client',
+  password: 'demo-client-password',
 };
 
 const doctors = [
@@ -36,7 +43,7 @@ const doctors = [
       email: 'doctor@daygrove.test',
       name: 'Dr. Olivia Brown',
       role: 'doctor',
-      passwordVariable: 'SEED_DOCTOR_PASSWORD',
+      password: 'demo-doctor-password',
     } satisfies SeedUser,
     specialty: 'General dentist',
     bio: 'Gentle care for the whole family.',
@@ -52,7 +59,7 @@ const doctors = [
       email: 'james.wilson@daygrove.test',
       name: 'Dr. James Wilson',
       role: 'doctor',
-      passwordVariable: 'SEED_DOCTOR_PASSWORD',
+      password: 'demo-doctor-password',
     } satisfies SeedUser,
     specialty: 'Orthodontist',
     bio: 'Straight smiles without the stress.',
@@ -65,19 +72,16 @@ const doctors = [
   },
 ];
 
-function readPassword(variableName: string): string {
-  const password = process.env[variableName];
-  if (!password) {
-    throw new Error(`${variableName} is not set`);
-  }
-  return password;
-}
-
 async function ensureUser(seedUser: SeedUser) {
+  const passwordHash = await hash(seedUser.password);
   const existingUser = await db.orm.public.User.first({
     email: seedUser.email,
   });
   if (existingUser !== null) {
+    await db.orm.public.User.where({ id: existingUser.id }).updateFirst({
+      name: seedUser.name,
+      passwordHash,
+    });
     return existingUser;
   }
 
@@ -85,7 +89,7 @@ async function ensureUser(seedUser: SeedUser) {
     email: seedUser.email,
     name: seedUser.name,
     role: seedUser.role,
-    passwordHash: await hash(readPassword(seedUser.passwordVariable)),
+    passwordHash,
   });
 }
 
@@ -151,6 +155,7 @@ for (const service of services) {
 }
 
 await ensureUser(admin);
+await ensureUser(demoClient);
 
 for (const seedDoctor of doctors) {
   const user = await ensureUser(seedDoctor.user);

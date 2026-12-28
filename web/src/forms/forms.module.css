@@ -1,0 +1,105 @@
+.form {
+  display: grid;
+  gap: 16px;
+  max-width: 360px;
+  margin-top: 24px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.field input {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 400;
+  background-color: var(--color-surface);
+}
+
+.field input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error);
+}
+
+.submit {
+  justify-self: start;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.hint {
+  margin-top: 24px;
+  color: var(--color-muted);
+}
+
+.fieldHint {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.demo {
+  max-width: 360px;
+  margin-top: 32px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-surface);
+}
+
+.demoTitle {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.demoText {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.demoButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.demoButton {
+  padding: 8px 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-accent);
+  background-color: var(--color-surface);
+  cursor: pointer;
+}
+
+.demoButton:hover {
+  background-color: var(--color-accent-soft);
+}
+
+.demoButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
