@@ -26,6 +26,13 @@ const longDayFormat = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 });
 
+const clinicTimeFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: CLINIC_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
 function toUtcMidnight(date: string): number {
   const [year, month, day] = date.split('-').map(Number);
   return Date.UTC(year, month - 1, day);
@@ -61,4 +68,8 @@ export function formatDayLabel(date: string): string {
 
 export function formatLongDay(date: string): string {
   return longDayFormat.format(toUtcMidnight(date));
+}
+
+export function formatClinicTime(instant: string): string {
+  return clinicTimeFormat.format(new Date(instant));
 }
