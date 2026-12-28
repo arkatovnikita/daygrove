@@ -11,11 +11,14 @@ import {
   isCalendarDate,
   todayInClinic,
 } from './clinic-date.ts';
+import { BookingAction } from './BookingAction.tsx';
 import { DayPicker } from './DayPicker.tsx';
 import { RadioCards } from './RadioCards.tsx';
 import { readId } from './read-id.ts';
 import { useAvailability } from './use-availability.ts';
+import { useBookAppointment } from './use-book-appointment.ts';
 import { useDoctors } from './use-doctors.ts';
+import { visitSummary } from './visit-summary.ts';
 
 function readBookableDate(value: string | null, today: string): string | null {
   if (value === null || !isCalendarDate(value)) {
@@ -51,6 +54,25 @@ export function BookingPage() {
     availability.data?.slots.find(
       (candidate) => candidate.startsAt === startsAt,
     ) ?? null;
+
+  const book = useBookAppointment();
+  const bookingError =
+    book.error !== null &&
+    book.variables.serviceId === serviceId &&
+    book.variables.doctorId === doctorId &&
+    book.variables.startsAt === startsAt
+      ? book.error
+      : null;
+
+  function confirm() {
+    if (service !== null && doctor !== null && slot !== null) {
+      book.mutate({
+        serviceId: service.id,
+        doctorId: doctor.id,
+        startsAt: slot.startsAt,
+      });
+    }
+  }
 
   function chooseService(id: number) {
     setSearchParams({ serviceId: String(id) });
@@ -198,12 +220,21 @@ export function BookingPage() {
               5. Confirm your visit
             </h2>
             <p className={booking.summary}>
-              {service.name} with {doctor.name} on {formatLongDay(date)} at{' '}
-              {slot.time} London time.
+              {visitSummary({
+                serviceName: service.name,
+                doctorName: doctor.name,
+                date,
+                time: slot.time,
+              })}
             </p>
-            <p className={booking.note}>Confirming comes in the next step.</p>
+            <BookingAction isBooking={book.isPending} onConfirm={confirm} />
           </section>
         )}
+      {bookingError !== null && (
+        <p role="alert" className={booking.error}>
+          {bookingError.message}
+        </p>
+      )}
     </>
   );
 }

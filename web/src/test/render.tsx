@@ -49,12 +49,16 @@ interface FakeAnswer {
   body: unknown;
 }
 
-export function fakeApi(answers: Record<string, FakeAnswer>) {
+export function fakeApi(answers: Record<string, FakeAnswer | FakeAnswer[]>) {
+  const calls = new Map<string, number>();
   const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
-    const answer = answers[`${init.method} ${url}`] ?? {
-      status: 200,
-      body: [],
-    };
+    const key = `${init.method} ${url}`;
+    const call = calls.get(key) ?? 0;
+    calls.set(key, call + 1);
+    const planned = answers[key] ?? { status: 200, body: [] };
+    const answer = Array.isArray(planned)
+      ? planned[Math.min(call, planned.length - 1)]
+      : planned;
     return new Response(JSON.stringify(answer.body), {
       status: answer.status,
       headers: { 'Content-Type': 'application/json' },

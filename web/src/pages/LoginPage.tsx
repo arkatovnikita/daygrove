@@ -1,7 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { demoAccounts } from '../auth/demo-accounts.ts';
+import { safeNext, withNext } from '../auth/safe-next.ts';
 import { useAuth } from '../auth/use-auth.ts';
 import forms from '../forms/forms.module.css';
 import { TextField } from '../forms/TextField.tsx';
@@ -12,9 +13,11 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const login = useMutation({ mutationFn: logIn });
+  const [searchParams] = useSearchParams();
+  const next = safeNext(searchParams.get('next'));
 
   if (user !== null) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={next} replace />;
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -56,7 +59,7 @@ export function LoginPage() {
         </button>
       </form>
       <p className={forms.hint}>
-        No account yet? <Link to="/register">Sign up</Link>
+        No account yet? <Link to={withNext('/register', next)}>Sign up</Link>
       </p>
       <section aria-labelledby="demo-title" className={forms.demo}>
         <h2 id="demo-title" className={forms.demoTitle}>

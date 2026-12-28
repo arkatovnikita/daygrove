@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
+import { safeNext, withNext } from '../auth/safe-next.ts';
 import { useAuth } from '../auth/use-auth.ts';
 import forms from '../forms/forms.module.css';
 import { TextField } from '../forms/TextField.tsx';
@@ -8,13 +9,15 @@ import styles from './pages.module.css';
 
 export function RegisterPage() {
   const { user, register } = useAuth();
+  const [searchParams] = useSearchParams();
+  const next = safeNext(searchParams.get('next'));
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const signUp = useMutation({ mutationFn: register });
 
   if (user !== null) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={next} replace />;
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -67,7 +70,8 @@ export function RegisterPage() {
         </button>
       </form>
       <p className={forms.hint}>
-        Already have an account? <Link to="/login">Log in</Link>
+        Already have an account?{' '}
+        <Link to={withNext('/login', next)}>Log in</Link>
       </p>
     </>
   );

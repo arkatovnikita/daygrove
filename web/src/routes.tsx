@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import { BookedPage } from './booking/BookedPage.tsx';
 import { BookingPage } from './booking/BookingPage.tsx';
 import { Layout } from './layout/Layout.tsx';
 import { HomePage } from './pages/HomePage.tsx';
@@ -12,6 +13,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> },
       { path: 'book', element: <BookingPage /> },
+      { path: 'booked', element: <BookedPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: '*', element: <NotFoundPage /> },
