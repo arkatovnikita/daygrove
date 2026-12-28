@@ -25,10 +25,21 @@ describe('ServiceList', () => {
 
     const items = await screen.findAllByRole('listitem');
     expect(items.map((item) => item.textContent)).toEqual([
-      'Consultation30 min£40.00',
-      'Filling1 h 30 min£120.00',
+      'Consultation30 min£40.00Book',
+      'Filling1 h 30 min£120.00Book',
     ]);
     expect(fetchMock).toHaveBeenCalledWith('/api/services', expect.anything());
+  });
+
+  it('links each service to the booking page', async () => {
+    stubApiResponse(200, [
+      { id: 3, name: 'Filling', durationMinutes: 90, pricePence: 12000 },
+    ]);
+
+    renderWithQueryClient(<ServiceList />);
+
+    const link = await screen.findByRole('link', { name: 'Book Filling' });
+    expect(link.getAttribute('href')).toBe('/book?serviceId=3');
   });
 
   it('shows the server message when loading fails', async () => {

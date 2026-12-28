@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { formatDuration, formatPrice } from './format.ts';
 import styles from './ServiceList.module.css';
 import { useServices } from './use-services.ts';
@@ -32,6 +33,13 @@ export function ServiceList() {
             <span className={styles.price}>
               {formatPrice(service.pricePence)}
             </span>
+            <Link
+              to={`/book?serviceId=${service.id}`}
+              className={styles.book}
+              aria-label={`Book ${service.name}`}
+            >
+              Book
+            </Link>
           </li>
         ))}
       </ul>
