@@ -247,6 +247,53 @@ describe('admin: calendar', () => {
     expect(location(router)).toBe('/calendar?doctorId=1');
   });
 
+  it('goes back no further than the week of 30 days ago', async () => {
+    vi.setSystemTime(new Date('2026-12-29T12:00:00Z'));
+    saveToken('token-1');
+    adminApi();
+    const router = renderRoute('/calendar?doctorId=1&week=2026-11-30');
+
+    const weeks = within(
+      await screen.findByRole('navigation', { name: 'Weeks' }),
+    );
+    fireEvent.click(weeks.getByRole('link', { name: '← Previous week' }));
+
+    expect(location(router)).toBe('/calendar?doctorId=1&week=2026-11-23');
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Week of Monday, 23 November 2026',
+      }),
+    ).toBeTruthy();
+    expect(weeks.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'This week',
+      'Next week →',
+    ]);
+  });
+
+  it.each(['2026-11-16', '2026-11-22'])(
+    'explains a week more than 30 days ago (week=%s)',
+    async (week) => {
+      vi.setSystemTime(new Date('2026-12-29T12:00:00Z'));
+      saveToken('token-1');
+      const fetchMock = adminApi();
+      const router = renderRoute(`/calendar?doctorId=1&week=${week}`);
+
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toBe(
+        'This week is too far back: the calendar shows the last 30 days. Show this week',
+      );
+      expect(screen.queryByRole('navigation', { name: 'Weeks' })).toBeNull();
+      expect(
+        requestedUrls(fetchMock).filter((url) => url.includes('/appointments')),
+      ).toEqual([]);
+
+      fireEvent.click(
+        within(alert).getByRole('link', { name: 'Show this week' }),
+      );
+      expect(location(router)).toBe('/calendar?doctorId=1');
+    },
+  );
+
   it('shows the whole week for any day in it', async () => {
     saveToken('token-1');
     const fetchMock = adminApi();

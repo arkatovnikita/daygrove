@@ -5,8 +5,10 @@ import { withNext } from '../auth/safe-next.ts';
 import { useAuth } from '../auth/use-auth.ts';
 import {
   addDays,
+  earliestShownDay,
   formatClinicTime,
   formatLongDay,
+  HISTORY_DAYS,
   isCalendarDate,
   todayInClinic,
 } from '../booking/clinic-date.ts';
@@ -33,9 +35,11 @@ export function DoctorDayPage() {
   const [searchParams] = useSearchParams();
   const today = todayInClinic();
   const date = readDate(searchParams.get('date'), today);
+  const earliest = earliestShownDay(today);
+  const isTooOld = date !== null && date < earliest;
   const userId = user?.role === 'doctor' ? user.id : null;
   const day = useDoctorDay(
-    userId !== null && date !== null ? { userId, date } : null,
+    userId !== null && date !== null && !isTooOld ? { userId, date } : null,
   );
 
   if (isPending) {
@@ -63,8 +67,13 @@ export function DoctorDayPage() {
         <p role="alert" className={styles.error}>
           This date does not exist. <Link to="/my-day">Show today</Link>
         </p>
+      ) : isTooOld ? (
+        <p role="alert" className={styles.error}>
+          This day is too far back: the day plan shows the last {HISTORY_DAYS}{' '}
+          days. <Link to="/my-day">Show today</Link>
+        </p>
       ) : (
-        <DayView date={date} today={today} query={day} />
+        <DayView date={date} today={today} earliest={earliest} query={day} />
       )}
     </>
   );
@@ -77,10 +86,11 @@ function dayLink(date: string, today: string): string {
 interface DayViewProps {
   date: string;
   today: string;
+  earliest: string;
   query: ReturnType<typeof useDoctorDay>;
 }
 
-function DayView({ date, today, query }: DayViewProps) {
+function DayView({ date, today, earliest, query }: DayViewProps) {
   const mark = useMarkAttendance();
   const failure = useRef<HTMLParagraphElement>(null);
   const markedHere = mark.variables?.visit.date === date;
@@ -92,9 +102,14 @@ function DayView({ date, today, query }: DayViewProps) {
   return (
     <>
       <nav aria-label="Days" className={styles.dayNav}>
-        <Link to={dayLink(addDays(date, -1), today)} className={styles.dayLink}>
-          ← Previous day
-        </Link>
+        {addDays(date, -1) >= earliest && (
+          <Link
+            to={dayLink(addDays(date, -1), today)}
+            className={styles.dayLink}
+          >
+            ← Previous day
+          </Link>
+        )}
         <Link
           to="/my-day"
           className={styles.dayLink}
