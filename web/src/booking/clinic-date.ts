@@ -1,4 +1,4 @@
-const CLINIC_TIME_ZONE = 'Europe/London';
+export const CLINIC_TIME_ZONE = 'Europe/London';
 export const BOOKING_HORIZON_DAYS = 90;
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
