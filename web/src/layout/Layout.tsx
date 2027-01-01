@@ -79,6 +79,7 @@ export function Layout() {
       </header>
       <p role="note" className={styles.demo}>
         Demo — Daygrove is a fictional clinic. No real appointments are made.
+        Data is reset every night.
       </p>
       <main className={styles.page}>
         <Outlet />

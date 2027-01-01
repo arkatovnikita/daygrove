@@ -28,8 +28,8 @@ describe('pages', () => {
     renderRoute(path);
 
     expect(pageHeading()).toBe(heading);
-    expect(screen.getByRole('note').textContent).toContain(
-      'Daygrove is a fictional clinic',
+    expect(screen.getByRole('note').textContent).toBe(
+      'Demo — Daygrove is a fictional clinic. No real appointments are made. Data is reset every night.',
     );
   });
 
