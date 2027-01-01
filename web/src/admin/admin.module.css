@@ -1,0 +1,134 @@
+.note {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.error {
+  margin: 16px 0 0;
+  color: var(--color-error);
+}
+
+.weekNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 0;
+}
+
+.weekLink {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-surface);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.weekLink:hover {
+  border-color: var(--color-accent);
+}
+
+.weekLink[aria-current='date'] {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-soft);
+}
+
+.weekTitle {
+  margin: 24px 0 0;
+  font-size: 20px;
+}
+
+.timeZone {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.day {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-surface);
+}
+
+.today {
+  border-color: var(--color-accent);
+}
+
+.dayTitle {
+  margin: 0;
+  font-size: 15px;
+}
+
+.todayMark {
+  color: var(--color-accent);
+}
+
+.hoursLine {
+  display: block;
+}
+
+.hours,
+.empty {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.visits {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visit {
+  display: grid;
+  gap: 1px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-background);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.time {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.client {
+  color: var(--color-muted);
+}
+
+.label {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background-color: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.cancelled .time,
+.cancelled .service {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+@media (max-width: 899px) {
+  .week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

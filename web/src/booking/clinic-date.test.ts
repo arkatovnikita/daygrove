@@ -5,7 +5,9 @@ import {
   formatDayLabel,
   formatLongDay,
   isCalendarDate,
+  startOfWeek,
   todayInClinic,
+  weekdayOf,
 } from './clinic-date.ts';
 
 describe('clinic dates', () => {
@@ -43,6 +45,23 @@ describe('clinic dates', () => {
     expect(addDays('2026-12-28', 7)).toBe('2027-01-04');
     expect(addDays('2027-03-27', 2)).toBe('2027-03-29');
     expect(addDays('2026-12-28', 90)).toBe('2027-03-28');
+  });
+
+  it.each([
+    ['2026-12-28', 1],
+    ['2026-12-31', 4],
+    ['2027-01-03', 7],
+  ])('knows that %s is weekday %i', (date, weekday) => {
+    expect(weekdayOf(date)).toBe(weekday);
+  });
+
+  it.each([
+    ['2026-12-28', '2026-12-28'],
+    ['2027-01-01', '2026-12-28'],
+    ['2027-01-03', '2026-12-28'],
+    ['2027-03-31', '2027-03-29'],
+  ])('starts the week of %s on Monday %s', (date, monday) => {
+    expect(startOfWeek(date)).toBe(monday);
   });
 
   it('counts days between two dates', () => {

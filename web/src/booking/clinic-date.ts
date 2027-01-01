@@ -58,6 +58,15 @@ export function addDays(date: string, days: number): string {
   return fromUtcMidnight(toUtcMidnight(date) + days * DAY_IN_MS);
 }
 
+export function weekdayOf(date: string): number {
+  const day = new Date(toUtcMidnight(date)).getUTCDay();
+  return day === 0 ? 7 : day;
+}
+
+export function startOfWeek(date: string): string {
+  return addDays(date, 1 - weekdayOf(date));
+}
+
 export function daysBetween(from: string, to: string): number {
   return Math.round((toUtcMidnight(to) - toUtcMidnight(from)) / DAY_IN_MS);
 }

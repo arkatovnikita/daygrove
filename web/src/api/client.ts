@@ -4,6 +4,8 @@ import type { components } from './schema';
 export type Service = components['schemas']['ServiceDto'];
 export type User = components['schemas']['UserDto'];
 export type Doctor = components['schemas']['DoctorDto'];
+export type WorkingInterval = components['schemas']['WorkingIntervalDto'];
+export type DayOff = components['schemas']['DayOffDto'];
 export type Availability = components['schemas']['AvailabilityDto'];
 export type Appointment = components['schemas']['AppointmentDto'];
 export type DoctorAppointment = components['schemas']['DoctorAppointmentDto'];
