@@ -19,9 +19,11 @@ import { withNext } from '../auth/safe-next.ts';
 import { useAuth } from '../auth/use-auth.ts';
 import {
   addDays,
+  earliestShownDay,
   formatClinicTime,
   formatDayLabel,
   formatLongDay,
+  HISTORY_DAYS,
   isCalendarDate,
   startOfWeek,
   todayInClinic,
@@ -66,7 +68,11 @@ export function CalendarPage() {
   const [searchParams] = useSearchParams();
   const isAdmin = user?.role === 'admin';
   const today = todayInClinic();
-  const monday = readMonday(searchParams.get('week'), today);
+  const requestedMonday = readMonday(searchParams.get('week'), today);
+  const earliest = earliestShownDay(today);
+  const isTooOld =
+    requestedMonday !== null && addDays(requestedMonday, 6) < earliest;
+  const monday = isTooOld ? null : requestedMonday;
 
   const doctors = useAllDoctors(isAdmin);
   const doctorId = readId(searchParams.get('doctorId'));
@@ -137,7 +143,16 @@ export function CalendarPage() {
             This doctor is not in the list. Please choose one above.
           </p>
         )}
-      {doctor !== null && monday === null && (
+      {doctor !== null && isTooOld && (
+        <p role="alert" className={styles.error}>
+          This week is too far back: the calendar shows the last {HISTORY_DAYS}{' '}
+          days.{' '}
+          <Link to={calendarLink(doctor.id, startOfWeek(today), today)}>
+            Show this week
+          </Link>
+        </p>
+      )}
+      {doctor !== null && requestedMonday === null && (
         <p role="alert" className={styles.error}>
           This date does not exist.{' '}
           <Link to={calendarLink(doctor.id, startOfWeek(today), today)}>
@@ -148,12 +163,14 @@ export function CalendarPage() {
       {doctor !== null && monday !== null && (
         <>
           <nav aria-label="Weeks" className={styles.weekNav}>
-            <Link
-              to={calendarLink(doctor.id, addDays(monday, -7), today)}
-              className={styles.weekLink}
-            >
-              ← Previous week
-            </Link>
+            {addDays(monday, -1) >= earliest && (
+              <Link
+                to={calendarLink(doctor.id, addDays(monday, -7), today)}
+                className={styles.weekLink}
+              >
+                ← Previous week
+              </Link>
+            )}
             <Link
               to={calendarLink(doctor.id, startOfWeek(today), today)}
               className={styles.weekLink}

@@ -189,6 +189,47 @@ describe('doctor: my day', () => {
     },
   );
 
+  it('goes back no further than 30 days', async () => {
+    saveToken('token-1');
+    fakeApi({
+      'GET /api/auth/me': { status: 200, body: user(3, 'doctor') },
+    });
+    const router = renderRoute('/my-day?date=2026-11-29');
+
+    await screen.findByRole('heading', { name: 'Sunday, 29 November 2026' });
+    fireEvent.click(days().getByRole('link', { name: '← Previous day' }));
+
+    expect(location(router)).toBe('/my-day?date=2026-11-28');
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Saturday, 28 November 2026',
+      }),
+    ).toBeTruthy();
+    expect(
+      days()
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Today', 'Next day →']);
+  });
+
+  it('explains a day more than 30 days ago', async () => {
+    saveToken('token-1');
+    const fetchMock = fakeApi({
+      'GET /api/auth/me': { status: 200, body: user(3, 'doctor') },
+    });
+    const router = renderRoute('/my-day?date=2026-11-27');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(
+      'This day is too far back: the day plan shows the last 30 days. Show today',
+    );
+    expect(screen.queryByRole('navigation', { name: 'Days' })).toBeNull();
+    expect(callsTo(fetchMock, '/api/doctors/me/appointments')).toBe(0);
+
+    fireEvent.click(within(alert).getByRole('link', { name: 'Show today' }));
+    expect(location(router)).toBe('/my-day');
+  });
+
   it('sends a guest to log in and brings them back to the same day', async () => {
     fakeApi({
       'POST /api/auth/login': { status: 200, body: { accessToken: 'token-1' } },

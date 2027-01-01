@@ -1,5 +1,6 @@
 export const CLINIC_TIME_ZONE = 'Europe/London';
 export const BOOKING_HORIZON_DAYS = 90;
+export const HISTORY_DAYS = 30;
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
@@ -56,6 +57,10 @@ export function isCalendarDate(value: string): boolean {
 
 export function addDays(date: string, days: number): string {
   return fromUtcMidnight(toUtcMidnight(date) + days * DAY_IN_MS);
+}
+
+export function earliestShownDay(today: string): string {
+  return addDays(today, -HISTORY_DAYS);
 }
 
 export function weekdayOf(date: string): number {
