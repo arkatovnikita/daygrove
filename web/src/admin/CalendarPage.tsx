@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Link,
   Navigate,
@@ -10,7 +12,9 @@ import type {
   DoctorAppointment,
   WorkingInterval,
 } from '../api/client.ts';
+import { CancelVisit } from '../appointments/CancelVisit.tsx';
 import { appointmentLabel } from '../appointments/split-appointments.ts';
+import { useCancelAppointment } from '../appointments/use-cancel-appointment.ts';
 import { withNext } from '../auth/safe-next.ts';
 import { useAuth } from '../auth/use-auth.ts';
 import {
@@ -25,6 +29,8 @@ import {
 } from '../booking/clinic-date.ts';
 import { RadioCards } from '../booking/RadioCards.tsx';
 import { readId } from '../booking/read-id.ts';
+import { visitSummary } from '../booking/visit-summary.ts';
+import forms from '../forms/forms.module.css';
 import pages from '../pages/pages.module.css';
 import styles from './admin.module.css';
 import {
@@ -166,6 +172,7 @@ export function CalendarPage() {
             </h2>
             <p className={styles.timeZone}>Times are in London time.</p>
             <WeekView
+              key={`${doctor.id}:${monday}`}
               monday={monday}
               today={today}
               visits={visits}
@@ -187,7 +194,28 @@ interface WeekViewProps {
   daysOff: ReturnType<typeof useDaysOff>;
 }
 
+function visitButtonId(visitId: number): string {
+  return `visit-${visitId}`;
+}
+
 function WeekView({ monday, today, visits, hours, daysOff }: WeekViewProps) {
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const detailsTitle = useRef<HTMLHeadingElement>(null);
+
+  function select(visitId: number) {
+    if (visitId === selectedId) {
+      setSelectedId(null);
+      return;
+    }
+    flushSync(() => setSelectedId(visitId));
+    detailsTitle.current?.focus();
+  }
+
+  function close(visitId: number) {
+    flushSync(() => setSelectedId(null));
+    document.getElementById(visitButtonId(visitId))?.focus();
+  }
+
   if (visits.isError || hours.isError || daysOff.isError) {
     const error = visits.error ?? hours.error ?? daysOff.error;
     return (
@@ -204,20 +232,34 @@ function WeekView({ monday, today, visits, hours, daysOff }: WeekViewProps) {
   const days = Array.from({ length: DAYS_IN_WEEK }, (_, offset) =>
     addDays(monday, offset),
   );
+  const selected = visits.data.find((visit) => visit.id === selectedId) ?? null;
 
   return (
-    <div className={styles.week}>
-      {days.map((date) => (
-        <CalendarDay
-          key={date}
-          date={date}
-          isToday={date === today}
-          visits={visits.data.filter((visit) => visit.date === date)}
-          hours={hours.data}
-          daysOff={daysOff.data}
+    <>
+      <div className={styles.week}>
+        {days.map((date) => (
+          <CalendarDay
+            key={date}
+            date={date}
+            isToday={date === today}
+            visits={visits.data.filter((visit) => visit.date === date)}
+            hours={hours.data}
+            daysOff={daysOff.data}
+            selectedId={selectedId}
+            onSelect={select}
+          />
+        ))}
+      </div>
+      {selected !== null && (
+        <VisitDetails
+          key={selected.id}
+          visit={selected}
+          now={visits.dataUpdatedAt}
+          titleRef={detailsTitle}
+          onClose={() => close(selected.id)}
         />
-      ))}
-    </div>
+      )}
+    </>
   );
 }
 
@@ -248,6 +290,8 @@ interface CalendarDayProps {
   visits: DoctorAppointment[];
   hours: WorkingInterval[];
   daysOff: DayOff[];
+  selectedId: number | null;
+  onSelect: (visitId: number) => void;
 }
 
 function CalendarDay({
@@ -256,6 +300,8 @@ function CalendarDay({
   visits,
   hours,
   daysOff,
+  selectedId,
+  onSelect,
 }: CalendarDayProps) {
   const titleId = `day-${date}`;
   const sorted = visits.toSorted(
@@ -288,7 +334,12 @@ function CalendarDay({
       ) : (
         <ul className={styles.visits}>
           {sorted.map((visit) => (
-            <CalendarVisit key={visit.id} visit={visit} />
+            <CalendarVisit
+              key={visit.id}
+              visit={visit}
+              isSelected={visit.id === selectedId}
+              onSelect={onSelect}
+            />
           ))}
         </ul>
       )}
@@ -296,7 +347,13 @@ function CalendarDay({
   );
 }
 
-function CalendarVisit({ visit }: { visit: DoctorAppointment }) {
+interface CalendarVisitProps {
+  visit: DoctorAppointment;
+  isSelected: boolean;
+  onSelect: (visitId: number) => void;
+}
+
+function CalendarVisit({ visit, isSelected, onSelect }: CalendarVisitProps) {
   const label = appointmentLabel(visit);
   const className =
     visit.status === 'cancelled'
@@ -304,14 +361,91 @@ function CalendarVisit({ visit }: { visit: DoctorAppointment }) {
       : styles.visit;
 
   return (
-    <li className={className}>
-      <span className={styles.time}>
-        <time dateTime={visit.startsAt}>{visit.time}</time>–
-        <time dateTime={visit.endsAt}>{formatClinicTime(visit.endsAt)}</time>
-      </span>
-      <span className={styles.service}>{visit.serviceName}</span>
-      <span className={styles.client}>{visit.clientName}</span>
-      {label !== null && <span className={styles.label}>{label}</span>}
+    <li>
+      <button
+        id={visitButtonId(visit.id)}
+        type="button"
+        className={className}
+        aria-pressed={isSelected}
+        onClick={() => onSelect(visit.id)}
+      >
+        <span className={styles.time}>
+          <time dateTime={visit.startsAt}>{visit.time}</time>–
+          <time dateTime={visit.endsAt}>{formatClinicTime(visit.endsAt)}</time>
+        </span>
+        <span className={styles.service}>{visit.serviceName}</span>
+        <span className={styles.client}>{visit.clientName}</span>
+        {label !== null && <span className={styles.label}>{label}</span>}
+      </button>
     </li>
+  );
+}
+
+interface VisitDetailsProps {
+  visit: DoctorAppointment;
+  now: number;
+  titleRef: RefObject<HTMLHeadingElement | null>;
+  onClose: () => void;
+}
+
+function VisitDetails({ visit, now, titleRef, onClose }: VisitDetailsProps) {
+  const cancel = useCancelAppointment(['doctor-week']);
+  const outcome = useRef<HTMLParagraphElement>(null);
+  const label = appointmentLabel(visit);
+  const isBooked = visit.status === 'booked';
+  const hasStarted = Date.parse(visit.startsAt) <= now;
+
+  useEffect(() => {
+    outcome.current?.focus();
+  }, [cancel.status]);
+
+  return (
+    <section aria-labelledby="visit-details-title" className={styles.details}>
+      <h3
+        id="visit-details-title"
+        ref={titleRef}
+        tabIndex={-1}
+        className={styles.detailsTitle}
+      >
+        {visit.serviceName} with {visit.doctorName}
+      </h3>
+      <p className={styles.detailsLine}>
+        {formatLongDay(visit.date)}, {visit.time}–
+        {formatClinicTime(visit.endsAt)} London time
+      </p>
+      <p className={styles.detailsLine}>
+        {visit.clientName} ·{' '}
+        <a href={`mailto:${visit.clientEmail}`}>{visit.clientEmail}</a>
+      </p>
+      {label !== null && <p className={styles.detailsLabel}>{label}</p>}
+      {cancel.isSuccess && (
+        <p ref={outcome} role="status" tabIndex={-1} className={styles.done}>
+          Visit cancelled: {visitSummary(cancel.data)}
+        </p>
+      )}
+      {cancel.isError && (
+        <p ref={outcome} role="alert" tabIndex={-1} className={styles.failure}>
+          {cancel.error.message}
+        </p>
+      )}
+      {isBooked && hasStarted && (
+        <p className={styles.detailsNote}>
+          This visit has started, so it can no longer be cancelled.
+        </p>
+      )}
+      <div className={styles.detailsActions}>
+        {isBooked && !hasStarted && (
+          <CancelVisit
+            appointment={visit}
+            isBusy={cancel.isPending}
+            isCancelling={cancel.isPending}
+            onCancel={cancel.mutate}
+          />
+        )}
+        <button type="button" className={forms.secondary} onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </section>
   );
 }
