@@ -34,8 +34,9 @@ export function BookingPage() {
   const services = useServices();
 
   const serviceId = readId(searchParams.get('serviceId'));
-  const service =
+  const chosenService =
     services.data?.find((candidate) => candidate.id === serviceId) ?? null;
+  const service = chosenService?.available === true ? chosenService : null;
   const doctors = useDoctors(service === null ? null : service.id);
 
   const doctorId = readId(searchParams.get('doctorId'));
@@ -125,17 +126,25 @@ export function BookingPage() {
             details: [
               formatDuration(candidate.durationMinutes),
               formatPrice(candidate.pricePence),
+              ...(candidate.available ? [] : ['Not available yet']),
             ],
+            disabled: !candidate.available,
           }))}
           selectedId={service === null ? null : service.id}
           onSelect={chooseService}
         />
       )}
+      {chosenService !== null && service === null && (
+        <p role="alert" className={booking.error}>
+          {chosenService.name} is not available yet. Please choose another
+          service.
+        </p>
+      )}
       {services.data !== undefined &&
         searchParams.has('serviceId') &&
-        service === null && (
+        chosenService === null && (
           <p role="alert" className={booking.error}>
-            This service is not available. Please choose one from the list.
+            This service is not in the list. Please choose one above.
           </p>
         )}
 

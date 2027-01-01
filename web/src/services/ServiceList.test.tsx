@@ -43,6 +43,24 @@ describe('ServiceList', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/services', expect.anything());
   });
 
+  it('offers no booking for a service no doctor provides', async () => {
+    stubApiResponse(200, [
+      {
+        id: 6,
+        name: 'Dental X-ray',
+        durationMinutes: 15,
+        pricePence: 3500,
+        available: false,
+      },
+    ]);
+
+    renderWithQueryClient(<ServiceList />);
+
+    const [item] = await screen.findAllByRole('listitem');
+    expect(item.textContent).toBe('Dental X-ray15 min£35.00Not available yet');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('links each service to the booking page', async () => {
     stubApiResponse(200, [
       {

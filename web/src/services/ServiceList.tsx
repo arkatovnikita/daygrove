@@ -33,13 +33,17 @@ export function ServiceList() {
             <span className={styles.price}>
               {formatPrice(service.pricePence)}
             </span>
-            <Link
-              to={`/book?serviceId=${service.id}`}
-              className={styles.book}
-              aria-label={`Book ${service.name}`}
-            >
-              Book
-            </Link>
+            {service.available ? (
+              <Link
+                to={`/book?serviceId=${service.id}`}
+                className={styles.book}
+                aria-label={`Book ${service.name}`}
+              >
+                Book
+              </Link>
+            ) : (
+              <span className={styles.unavailable}>Not available yet</span>
+            )}
           </li>
         ))}
       </ul>

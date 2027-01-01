@@ -34,12 +34,31 @@ const james = {
   serviceIds: [1],
 };
 
-function clinicApi() {
+const xray = {
+  id: 6,
+  name: 'Dental X-ray',
+  durationMinutes: 15,
+  pricePence: 3500,
+  available: false,
+};
+
+function clinicApi(extra: Parameters<typeof fakeApi>[0] = {}) {
   return fakeApi({
     'GET /api/services': { status: 200, body: services },
     'GET /api/doctors?serviceId=1': { status: 200, body: [olivia, james] },
     'GET /api/doctors?serviceId=3': { status: 200, body: [olivia] },
+    ...extra,
   });
+}
+
+function withXray() {
+  return clinicApi({
+    'GET /api/services': { status: 200, body: [...services, xray] },
+  });
+}
+
+function doctorRequests(fetchMock: ReturnType<typeof fakeApi>) {
+  return fetchMock.mock.calls.filter(([url]) => url.startsWith('/api/doctors'));
 }
 
 function doctorChoices() {
@@ -111,13 +130,63 @@ describe('booking: service and doctor', () => {
       renderRoute(`/book?serviceId=${value}`);
 
       expect((await screen.findByRole('alert')).textContent).toBe(
-        'This service is not available. Please choose one from the list.',
+        'This service is not in the list. Please choose one above.',
       );
       expect(
         screen.queryByRole('group', { name: '2. Choose a doctor' }),
       ).toBeNull();
     },
   );
+
+  it('shows a service no doctor provides but does not let it be chosen', async () => {
+    const fetchMock = withXray();
+    const router = renderRoute('/book');
+
+    const radio = await screen.findByRole<HTMLInputElement>('radio', {
+      name: /Dental X-ray/,
+    });
+    expect(radio.disabled).toBe(true);
+    expect(radio.closest('label')?.textContent).toBe(
+      'Dental X-ray15 min£35.00Not available yet',
+    );
+    expect(
+      screen.getByRole<HTMLInputElement>('radio', { name: /Filling/ }).disabled,
+    ).toBe(false);
+
+    fireEvent.click(radio);
+
+    expect(router.state.location.search).toBe('');
+    expect(doctorRequests(fetchMock)).toHaveLength(0);
+  });
+
+  it('explains a link to a service that is not available yet', async () => {
+    const fetchMock = withXray();
+    renderRoute('/book?serviceId=6');
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Dental X-ray is not available yet. Please choose another service.',
+    );
+    expect(
+      screen.getByRole<HTMLInputElement>('radio', { name: /Dental X-ray/ })
+        .checked,
+    ).toBe(false);
+    expect(
+      screen.queryByRole('group', { name: '2. Choose a doctor' }),
+    ).toBeNull();
+    expect(doctorRequests(fetchMock)).toHaveLength(0);
+  });
+
+  it('says so when no doctor turns out to provide the service', async () => {
+    clinicApi({ 'GET /api/doctors?serviceId=3': { status: 200, body: [] } });
+    renderRoute('/book?serviceId=3');
+
+    expect(
+      await screen.findByText('No doctor provides this service yet.'),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('group', { name: '2. Choose a doctor' }),
+    ).toBeNull();
+  });
 
   it('opens from the Book link on the home page', async () => {
     clinicApi();

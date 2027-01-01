@@ -37,6 +37,17 @@
   background-color: var(--color-accent-soft);
 }
 
+.disabled {
+  border-style: dashed;
+  background-color: transparent;
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.disabled:hover {
+  border-color: var(--color-border);
+}
+
 .radio {
   position: absolute;
   top: 16px;
@@ -55,7 +66,7 @@
 }
 
 .note {
-  margin: 0;
+  margin: 16px 0 0;
   color: var(--color-muted);
 }
 

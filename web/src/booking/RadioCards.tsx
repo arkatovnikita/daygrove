@@ -5,6 +5,7 @@ export interface RadioCardOption<Id extends number | string> {
   id: Id;
   title: string;
   details?: string[];
+  disabled?: boolean;
 }
 
 interface RadioCardsProps<Id extends number | string> {
@@ -34,18 +35,25 @@ export function RadioCards<Id extends number | string>({
         {options.map((option) => (
           <label
             key={option.id}
-            className={
-              option.id === selectedId
-                ? `${styles.card} ${styles.selected}`
-                : styles.card
-            }
+            className={[
+              styles.card,
+              option.id === selectedId && styles.selected,
+              option.disabled === true && styles.disabled,
+            ]
+              .filter(Boolean)
+              .join(' ')}
           >
             <input
               type="radio"
               name={name}
               className={styles.radio}
               checked={option.id === selectedId}
-              onChange={() => onSelect(option.id)}
+              disabled={option.disabled}
+              onChange={() => {
+                if (option.disabled !== true) {
+                  onSelect(option.id);
+                }
+              }}
             />
             <span className={styles.cardTitle}>{option.title}</span>
             {option.details?.map((detail) => (
