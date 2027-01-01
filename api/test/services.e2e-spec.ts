@@ -50,9 +50,78 @@ describe('Services (e2e)', () => {
         name: 'Consultation',
         durationMinutes: 30,
         pricePence: 4000,
+        available: false,
       },
     ]);
   });
+
+  it('GET /services says which services a doctor provides', async () => {
+    const consultationId = await createService('Consultation');
+    const fillingId = await createService('Filling', 90);
+    await createService('Dental X-ray', 15);
+    const olivia = await addDoctor('olivia@test.example');
+    const james = await addDoctor('james@test.example');
+    await setServices(olivia, [consultationId, fillingId]);
+    await setServices(james, [consultationId]);
+
+    const response = await request(app.getHttpServer())
+      .get('/services')
+      .expect(200);
+
+    expect(
+      response.body.map((service: { name: string; available: boolean }) => [
+        service.name,
+        service.available,
+      ]),
+    ).toEqual([
+      ['Consultation', true],
+      ['Filling', true],
+      ['Dental X-ray', false],
+    ]);
+  });
+
+  it('GET /services follows changes to what doctors provide', async () => {
+    const consultationId = await createService('Consultation');
+    const olivia = await addDoctor('olivia@test.example');
+
+    await setServices(olivia, [consultationId]);
+    await expectAvailable(true);
+
+    await setServices(olivia, []);
+    await expectAvailable(false);
+  });
+
+  async function addDoctor(email: string): Promise<number> {
+    const response = await request(app.getHttpServer())
+      .post('/doctors')
+      .set(bearer(admin))
+      .send({
+        email,
+        name: 'Dr. Test',
+        password: 'first-login-password',
+        specialty: 'General dentist',
+      })
+      .expect(201);
+    return response.body.id;
+  }
+
+  async function setServices(
+    doctorId: number,
+    serviceIds: number[],
+  ): Promise<void> {
+    await request(app.getHttpServer())
+      .put(`/doctors/${doctorId}/services`)
+      .set(bearer(admin))
+      .send({ serviceIds })
+      .expect(200);
+  }
+
+  async function expectAvailable(available: boolean): Promise<void> {
+    const response = await request(app.getHttpServer())
+      .get('/services')
+      .expect(200);
+    expect(response.body[0].available).toBe(available);
+  }
 
   describe('POST /services', () => {
     it('needs a token', () => {
@@ -80,7 +149,7 @@ describe('Services (e2e)', () => {
         .set(bearer(admin))
         .send(whitening)
         .expect(201)
-        .expect({ id: 1, ...whitening });
+        .expect({ id: 1, ...whitening, available: false });
 
       await request(app.getHttpServer())
         .post('/services')

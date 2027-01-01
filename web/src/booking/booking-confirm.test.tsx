@@ -3,7 +3,13 @@ import { saveToken } from '../auth/token-storage.ts';
 import { fakeApi, renderRoute } from '../test/render.tsx';
 
 const services = [
-  { id: 1, name: 'Consultation', durationMinutes: 30, pricePence: 4000 },
+  {
+    id: 1,
+    name: 'Consultation',
+    durationMinutes: 30,
+    pricePence: 4000,
+    available: true,
+  },
 ];
 
 const olivia = {

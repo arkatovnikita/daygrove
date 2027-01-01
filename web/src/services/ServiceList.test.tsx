@@ -17,8 +17,20 @@ describe('ServiceList', () => {
 
   it('shows every service with its length and price', async () => {
     const fetchMock = stubApiResponse(200, [
-      { id: 1, name: 'Consultation', durationMinutes: 30, pricePence: 4000 },
-      { id: 3, name: 'Filling', durationMinutes: 90, pricePence: 12000 },
+      {
+        id: 1,
+        name: 'Consultation',
+        durationMinutes: 30,
+        pricePence: 4000,
+        available: true,
+      },
+      {
+        id: 3,
+        name: 'Filling',
+        durationMinutes: 90,
+        pricePence: 12000,
+        available: true,
+      },
     ]);
 
     renderWithQueryClient(<ServiceList />);
@@ -33,7 +45,13 @@ describe('ServiceList', () => {
 
   it('links each service to the booking page', async () => {
     stubApiResponse(200, [
-      { id: 3, name: 'Filling', durationMinutes: 90, pricePence: 12000 },
+      {
+        id: 3,
+        name: 'Filling',
+        durationMinutes: 90,
+        pricePence: 12000,
+        available: true,
+      },
     ]);
 
     renderWithQueryClient(<ServiceList />);
