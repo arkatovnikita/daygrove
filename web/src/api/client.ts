@@ -35,11 +35,24 @@ export function apiPost<T>(path: string, body?: unknown): Promise<T> {
   return request<T>('POST', path, body);
 }
 
+export async function apiDelete(path: string): Promise<void> {
+  await send('DELETE', path);
+}
+
 async function request<T>(
   method: 'GET' | 'POST',
   path: string,
   body?: unknown,
 ): Promise<T> {
+  const response = await send(method, path, body);
+  return (await response.json()) as T;
+}
+
+async function send(
+  method: 'GET' | 'POST' | 'DELETE',
+  path: string,
+  body?: unknown,
+): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   const token = readToken();
   if (token !== null) {
@@ -59,7 +72,7 @@ async function request<T>(
     throw new ApiError(response.status, await errorMessage(response));
   }
 
-  return (await response.json()) as T;
+  return response;
 }
 
 async function errorMessage(response: Response): Promise<string> {

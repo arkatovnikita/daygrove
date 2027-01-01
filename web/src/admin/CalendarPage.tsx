@@ -39,6 +39,7 @@ import {
   useDoctorWeek,
   useWorkingHours,
 } from './use-calendar.ts';
+import { useDayOff } from './use-day-off.ts';
 
 const DAYS_IN_WEEK = 7;
 
@@ -173,6 +174,7 @@ export function CalendarPage() {
             <p className={styles.timeZone}>Times are in London time.</p>
             <WeekView
               key={`${doctor.id}:${monday}`}
+              doctorId={doctor.id}
               monday={monday}
               today={today}
               visits={visits}
@@ -187,6 +189,7 @@ export function CalendarPage() {
 }
 
 interface WeekViewProps {
+  doctorId: number;
   monday: string;
   today: string;
   visits: ReturnType<typeof useDoctorWeek>;
@@ -198,7 +201,14 @@ function visitButtonId(visitId: number): string {
   return `visit-${visitId}`;
 }
 
-function WeekView({ monday, today, visits, hours, daysOff }: WeekViewProps) {
+function WeekView({
+  doctorId,
+  monday,
+  today,
+  visits,
+  hours,
+  daysOff,
+}: WeekViewProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const detailsTitle = useRef<HTMLHeadingElement>(null);
 
@@ -240,8 +250,9 @@ function WeekView({ monday, today, visits, hours, daysOff }: WeekViewProps) {
         {days.map((date) => (
           <CalendarDay
             key={date}
+            doctorId={doctorId}
             date={date}
-            isToday={date === today}
+            today={today}
             visits={visits.data.filter((visit) => visit.date === date)}
             hours={hours.data}
             daysOff={daysOff.data}
@@ -263,19 +274,24 @@ function WeekView({ monday, today, visits, hours, daysOff }: WeekViewProps) {
   );
 }
 
-function workingTime(
+function workingIntervals(
   date: string,
   hours: WorkingInterval[],
-  daysOff: DayOff[],
-): string[] {
-  if (daysOff.some((dayOff) => dayOff.date === date)) {
-    return ['Day off'];
-  }
-  const intervals = hours
+): WorkingInterval[] {
+  return hours
     .filter((interval) => interval.weekday === weekdayOf(date))
     .toSorted((first, second) =>
       first.startTime.localeCompare(second.startTime),
     );
+}
+
+function workingTime(
+  isDayOff: boolean,
+  intervals: WorkingInterval[],
+): string[] {
+  if (isDayOff) {
+    return ['Day off'];
+  }
   if (intervals.length === 0) {
     return ['Not working'];
   }
@@ -285,8 +301,9 @@ function workingTime(
 }
 
 interface CalendarDayProps {
+  doctorId: number;
   date: string;
-  isToday: boolean;
+  today: string;
   visits: DoctorAppointment[];
   hours: WorkingInterval[];
   daysOff: DayOff[];
@@ -295,8 +312,9 @@ interface CalendarDayProps {
 }
 
 function CalendarDay({
+  doctorId,
   date,
-  isToday,
+  today,
   visits,
   hours,
   daysOff,
@@ -304,6 +322,10 @@ function CalendarDay({
   onSelect,
 }: CalendarDayProps) {
   const titleId = `day-${date}`;
+  const isToday = date === today;
+  const isDayOff = daysOff.some((dayOff) => dayOff.date === date);
+  const intervals = workingIntervals(date, hours);
+  const canChange = date >= today && (isDayOff || intervals.length > 0);
   const sorted = visits.toSorted(
     (first, second) => Date.parse(first.startsAt) - Date.parse(second.startsAt),
   );
@@ -323,12 +345,15 @@ function CalendarDay({
         )}
       </h3>
       <p className={styles.hours}>
-        {workingTime(date, hours, daysOff).map((line) => (
+        {workingTime(isDayOff, intervals).map((line) => (
           <span key={line} className={styles.hoursLine}>
             {line}
           </span>
         ))}
       </p>
+      {canChange && (
+        <DayOffButton doctorId={doctorId} date={date} isDayOff={isDayOff} />
+      )}
       {sorted.length === 0 ? (
         <p className={styles.empty}>No visits</p>
       ) : (
@@ -344,6 +369,40 @@ function CalendarDay({
         </ul>
       )}
     </section>
+  );
+}
+
+interface DayOffButtonProps {
+  doctorId: number;
+  date: string;
+  isDayOff: boolean;
+}
+
+function DayOffButton({ doctorId, date, isDayOff }: DayOffButtonProps) {
+  const dayOff = useDayOff(doctorId);
+  const label = isDayOff ? 'Remove day off' : 'Make a day off';
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`${forms.secondary} ${styles.dayAction}`}
+        aria-label={`${label}: ${formatDayLabel(date)}`}
+        aria-disabled={dayOff.isPending}
+        onClick={() => {
+          if (!dayOff.isPending) {
+            dayOff.mutate({ date, isDayOff });
+          }
+        }}
+      >
+        {dayOff.isPending ? 'Saving…' : label}
+      </button>
+      {dayOff.isError && (
+        <p role="alert" className={styles.dayError}>
+          {dayOff.error.message}
+        </p>
+      )}
+    </>
   );
 }
 

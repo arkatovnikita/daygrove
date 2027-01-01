@@ -82,6 +82,25 @@
   color: var(--color-muted);
 }
 
+.dayAction {
+  width: 100%;
+  margin-top: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.dayAction[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.dayError {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--color-error);
+  overflow-wrap: anywhere;
+}
+
 .visits {
   display: grid;
   gap: 6px;
@@ -211,5 +230,9 @@
 @media (max-width: 899px) {
   .week {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dayAction {
+    width: auto;
   }
 }
