@@ -1,5 +1,5 @@
 import { saveToken } from '../auth/token-storage.ts';
-import { ApiError, apiDelete, apiGet, apiPost } from './client.ts';
+import { ApiError, apiDelete, apiGet, apiPost, apiPut } from './client.ts';
 
 function respondWith(status: number, body: unknown, statusText = '') {
   const fetchMock = vi.fn(
@@ -160,6 +160,32 @@ describe('apiDelete', () => {
     expect(error).toMatchObject({
       status: 404,
       message: 'This day off does not exist',
+    });
+  });
+});
+
+describe('apiPut', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('sends the body as JSON with PUT and returns the answer', async () => {
+    const hours = [{ weekday: 1, startTime: '09:00', endTime: '13:00' }];
+    const fetchMock = respondWith(200, hours);
+
+    const saved = await apiPut('/doctors/1/working-hours', {
+      intervals: hours,
+    });
+
+    expect(saved).toEqual(hours);
+    expect(fetchMock).toHaveBeenCalledWith('/api/doctors/1/working-hours', {
+      method: 'PUT',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ intervals: hours }),
     });
   });
 });

@@ -40,6 +40,7 @@ import {
   useWorkingHours,
 } from './use-calendar.ts';
 import { useDayOff } from './use-day-off.ts';
+import { WorkingHours } from './WorkingHours.tsx';
 
 const DAYS_IN_WEEK = 7;
 
@@ -182,6 +183,13 @@ export function CalendarPage() {
               daysOff={daysOff}
             />
           </section>
+          {hours.data !== undefined && (
+            <WorkingHours
+              key={doctor.id}
+              doctorId={doctor.id}
+              hours={hours.data}
+            />
+          )}
         </>
       )}
     </>

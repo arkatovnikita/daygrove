@@ -104,6 +104,7 @@
   cursor: wait;
 }
 
+.primary,
 .secondary,
 .danger {
   padding: 6px 14px;
@@ -111,6 +112,12 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.primary {
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-accent);
+  color: #ffffff;
 }
 
 .secondary {
@@ -125,12 +132,15 @@
   color: #ffffff;
 }
 
+.primary[aria-disabled='true'],
+.secondary[aria-disabled='true'],
 .secondary:disabled,
 .danger:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 
+.primary:focus-visible,
 .secondary:focus-visible,
 .danger:focus-visible {
   outline: 2px solid var(--color-accent);
