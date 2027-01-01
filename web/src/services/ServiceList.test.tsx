@@ -17,8 +17,20 @@ describe('ServiceList', () => {
 
   it('shows every service with its length and price', async () => {
     const fetchMock = stubApiResponse(200, [
-      { id: 1, name: 'Consultation', durationMinutes: 30, pricePence: 4000 },
-      { id: 3, name: 'Filling', durationMinutes: 90, pricePence: 12000 },
+      {
+        id: 1,
+        name: 'Consultation',
+        durationMinutes: 30,
+        pricePence: 4000,
+        available: true,
+      },
+      {
+        id: 3,
+        name: 'Filling',
+        durationMinutes: 90,
+        pricePence: 12000,
+        available: true,
+      },
     ]);
 
     renderWithQueryClient(<ServiceList />);
@@ -31,9 +43,33 @@ describe('ServiceList', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/services', expect.anything());
   });
 
+  it('offers no booking for a service no doctor provides', async () => {
+    stubApiResponse(200, [
+      {
+        id: 6,
+        name: 'Dental X-ray',
+        durationMinutes: 15,
+        pricePence: 3500,
+        available: false,
+      },
+    ]);
+
+    renderWithQueryClient(<ServiceList />);
+
+    const [item] = await screen.findAllByRole('listitem');
+    expect(item.textContent).toBe('Dental X-ray15 min£35.00Not available yet');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('links each service to the booking page', async () => {
     stubApiResponse(200, [
-      { id: 3, name: 'Filling', durationMinutes: 90, pricePence: 12000 },
+      {
+        id: 3,
+        name: 'Filling',
+        durationMinutes: 90,
+        pricePence: 12000,
+        available: true,
+      },
     ]);
 
     renderWithQueryClient(<ServiceList />);

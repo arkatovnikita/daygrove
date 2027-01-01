@@ -298,6 +298,11 @@ export interface components {
              * @example 4000
              */
             pricePence: number;
+            /**
+             * @description True when at least one doctor provides this service
+             * @example true
+             */
+            available: boolean;
         };
         CreateServiceDto: {
             /** @example Teeth whitening */
