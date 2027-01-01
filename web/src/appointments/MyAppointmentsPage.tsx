@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router';
 import type { Appointment } from '../api/client.ts';
 import { withNext } from '../auth/safe-next.ts';
@@ -8,6 +7,7 @@ import { formatLongDay } from '../booking/clinic-date.ts';
 import { visitSummary } from '../booking/visit-summary.ts';
 import pages from '../pages/pages.module.css';
 import styles from './appointments.module.css';
+import { CancelVisit } from './CancelVisit.tsx';
 import { appointmentLabel, splitAppointments } from './split-appointments.ts';
 import { useCancelAppointment } from './use-cancel-appointment.ts';
 import { useMyAppointments } from './use-my-appointments.ts';
@@ -45,7 +45,7 @@ interface AppointmentListsProps {
 }
 
 function AppointmentLists({ query }: AppointmentListsProps) {
-  const cancel = useCancelAppointment();
+  const cancel = useCancelAppointment(['appointments']);
   const outcome = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -162,80 +162,9 @@ function AppointmentItem({ appointment, children }: AppointmentItemProps) {
       <time dateTime={appointment.startsAt} className={styles.detail}>
         {formatLongDay(appointment.date)} at {appointment.time} London time
       </time>
-      {children}
+      {children !== undefined && (
+        <div className={styles.action}>{children}</div>
+      )}
     </li>
-  );
-}
-
-interface CancelVisitProps {
-  appointment: Appointment;
-  isBusy: boolean;
-  isCancelling: boolean;
-  onCancel: (appointmentId: number) => void;
-}
-
-function CancelVisit({
-  appointment,
-  isBusy,
-  isCancelling,
-  onCancel,
-}: CancelVisitProps) {
-  const [isConfirming, setIsConfirming] = useState(false);
-  const cancelButton = useRef<HTMLButtonElement>(null);
-  const keepButton = useRef<HTMLButtonElement>(null);
-  const visit = `${appointment.serviceName} on ${formatLongDay(appointment.date)} at ${appointment.time}`;
-
-  function ask() {
-    flushSync(() => setIsConfirming(true));
-    keepButton.current?.focus();
-  }
-
-  function keep() {
-    flushSync(() => setIsConfirming(false));
-    cancelButton.current?.focus();
-  }
-
-  if (!isConfirming) {
-    return (
-      <div className={styles.actions}>
-        <button
-          ref={cancelButton}
-          type="button"
-          className={styles.secondary}
-          aria-label={`Cancel visit: ${visit}`}
-          disabled={isBusy}
-          onClick={ask}
-        >
-          Cancel visit
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      role="group"
-      aria-label={`Cancel ${visit}?`}
-      className={styles.actions}
-    >
-      <span>Cancel this visit?</span>
-      <button
-        type="button"
-        className={styles.danger}
-        disabled={isBusy}
-        onClick={() => onCancel(appointment.id)}
-      >
-        {isCancelling ? 'Cancelling…' : 'Yes, cancel'}
-      </button>
-      <button
-        ref={keepButton}
-        type="button"
-        className={styles.secondary}
-        disabled={isBusy}
-        onClick={keep}
-      >
-        Keep it
-      </button>
-    </div>
   );
 }

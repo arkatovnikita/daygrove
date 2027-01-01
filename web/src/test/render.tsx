@@ -59,6 +59,9 @@ export function fakeApi(answers: Record<string, FakeAnswer | FakeAnswer[]>) {
     const answer = Array.isArray(planned)
       ? planned[Math.min(call, planned.length - 1)]
       : planned;
+    if (answer.status === 204) {
+      return new Response(null, { status: 204 });
+    }
     return new Response(JSON.stringify(answer.body), {
       status: answer.status,
       headers: { 'Content-Type': 'application/json' },

@@ -1,5 +1,5 @@
 import { saveToken } from '../auth/token-storage.ts';
-import { ApiError, apiGet, apiPost } from './client.ts';
+import { ApiError, apiDelete, apiGet, apiPost, apiPut } from './client.ts';
 
 function respondWith(status: number, body: unknown, statusText = '') {
   const fetchMock = vi.fn(
@@ -118,6 +118,74 @@ describe('apiPost', () => {
         email: 'anna@example.com',
         password: 'secret-password',
       }),
+    });
+  });
+});
+
+describe('apiDelete', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('sends DELETE with the token and accepts an empty answer', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    saveToken('token-123');
+
+    await expect(apiDelete('/doctors/1/days-off/2027-01-04')).resolves.toBe(
+      undefined,
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/doctors/1/days-off/2027-01-04',
+      {
+        method: 'DELETE',
+        headers: {
+          Accept: 'application/json',
+          Authorization: 'Bearer token-123',
+        },
+        body: undefined,
+      },
+    );
+  });
+
+  it('turns an error answer into an ApiError', async () => {
+    respondWith(404, { message: 'This day off does not exist' });
+
+    const error = await apiDelete('/doctors/1/days-off/2027-01-04').catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 404,
+      message: 'This day off does not exist',
+    });
+  });
+});
+
+describe('apiPut', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('sends the body as JSON with PUT and returns the answer', async () => {
+    const hours = [{ weekday: 1, startTime: '09:00', endTime: '13:00' }];
+    const fetchMock = respondWith(200, hours);
+
+    const saved = await apiPut('/doctors/1/working-hours', {
+      intervals: hours,
+    });
+
+    expect(saved).toEqual(hours);
+    expect(fetchMock).toHaveBeenCalledWith('/api/doctors/1/working-hours', {
+      method: 'PUT',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ intervals: hours }),
     });
   });
 });

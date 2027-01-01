@@ -43,6 +43,13 @@ export function Layout() {
                   </NavLink>
                 </li>
               )}
+              {user?.role === 'admin' && (
+                <li>
+                  <NavLink to="/calendar" className={linkClass}>
+                    Calendar
+                  </NavLink>
+                </li>
+              )}
               {!isPending &&
                 user === null &&
                 guestMenu.map((item) => (

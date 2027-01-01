@@ -1,11 +1,15 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
 import { ApiError, apiPost, type Appointment } from '../api/client.ts';
 
-export function useCancelAppointment() {
+export function useCancelAppointment(listKey: QueryKey) {
   const queryClient = useQueryClient();
 
   function refreshList() {
-    return queryClient.invalidateQueries({ queryKey: ['appointments'] });
+    return queryClient.invalidateQueries({ queryKey: listKey });
   }
 
   return useMutation({
