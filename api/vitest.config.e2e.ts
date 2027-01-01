@@ -19,7 +19,7 @@ export default defineConfig({
     fileParallelism: false,
     env: {
       DATABASE_URL: testDatabaseUrl,
-      JWT_SECRET: 'e2e-test-secret',
+      JWT_SECRET: 'e2e-test-secret-long-enough-for-the-check',
     },
   },
 });
